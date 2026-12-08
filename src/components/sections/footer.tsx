@@ -19,7 +19,6 @@ type FooterCopy = {
   top: string;
   madeIn: string;
   madeInAlt: string;
-  powered: string;
 };
 
 // the legal pages only exist in Spanish, so both languages link to them
@@ -65,7 +64,6 @@ const T: Copy<FooterCopy> = {
     top: "Back to top",
     madeIn: "Made in Mexico",
     madeInAlt: "Made in Mexico - Mexico's Ministry of Economy",
-    powered: "Powered by",
   },
   es: {
     cols: [
@@ -108,7 +106,6 @@ const T: Copy<FooterCopy> = {
     top: "Volver arriba",
     madeIn: "Hecho en México",
     madeInAlt: "Hecho en México - Secretaría de Economía",
-    powered: "Impulsado por",
   },
 };
 
@@ -219,21 +216,6 @@ export function Footer({ lang }: { lang: Lang }) {
                 width={72}
                 height={72}
                 className="size-16 rounded-lg sm:size-[4.5rem]"
-              />
-            </a>
-            <a
-              href="https://wortev.com/"
-              className="-my-3 flex items-center gap-3 py-3 text-xs text-muted-foreground"
-            >
-              {t.powered}
-              <Image
-                src="/images/wortev-logo.svg"
-                alt="WORTEV"
-                width={90}
-                height={20}
-                style={{ width: "auto" }}
-                className="h-5 w-auto brightness-0 invert opacity-70"
-                unoptimized
               />
             </a>
           </div>
