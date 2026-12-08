@@ -3,6 +3,7 @@ import { Hero } from "@/components/sections/hero";
 import { About, Mission } from "@/components/sections/about";
 import { Ecosystem } from "@/components/sections/ecosystem";
 import { Clients } from "@/components/sections/clients";
+import { VegetablesStrip } from "@/components/sections/vegetables-strip";
 import { Producers } from "@/components/sections/producers";
 import { Impact } from "@/components/sections/impact";
 import { Contact } from "@/components/sections/contact";
@@ -51,6 +52,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <Mission lang={lang} />
           <Ecosystem lang={lang} />
           <Clients lang={lang} />
+          <VegetablesStrip lang={lang} />
           <Producers lang={lang} />
           <Impact lang={lang} />
           <Contact lang={lang} />
