@@ -186,7 +186,7 @@ export function ProducerCarousel({ lang }: { lang: Lang }) {
   };
 
   return (
-    <div className="pt-16 sm:pt-20">
+    <div className="pt-12 sm:pt-14">
       {/* Intro */}
       <div className="page-col">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start">

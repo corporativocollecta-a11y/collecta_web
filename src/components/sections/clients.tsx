@@ -90,7 +90,7 @@ const T: Copy<{
 export function Clients({ lang }: { lang: Lang }) {
   const t = T[lang];
   return (
-    <section id="clientes" className="page-col pt-18 pb-20 sm:pt-24 sm:pb-16 lg:pb-12">
+    <section id="clientes" className="page-col pt-18 pb-18 sm:pt-24 sm:pb-9 lg:pb-5">
       <Reveal className="max-w-5xl">
         <p className="eyebrow">{t.eyebrow}</p>
         <h2 className="text-fluid-2xl mt-5 leading-[0.98] font-semibold tracking-[-0.04em]">
