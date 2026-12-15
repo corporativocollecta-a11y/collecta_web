@@ -1,6 +1,6 @@
 import Image from "next/image";
-import { ArrowUp, Mail, MessageCircle } from "lucide-react";
-import { EMAIL, WHATSAPP, WHATSAPP_LABEL } from "@/lib/contact";
+import { ArrowUp, Mail } from "lucide-react";
+import { EMAIL } from "@/lib/contact";
 import { FooterSoil } from "@/components/footer-soil";
 import type { Copy, Lang } from "@/lib/i18n";
 
@@ -15,7 +15,6 @@ type FooterCopy = {
   mail: string;
   home: string;
   nav: string;
-  place: string;
   top: string;
   madeIn: string;
   madeInAlt: string;
@@ -60,7 +59,6 @@ const T: Copy<FooterCopy> = {
     mail: "Email",
     home: "Collecta, back to home",
     nav: "Footer",
-    place: "Puebla, Mexico",
     top: "Back to top",
     madeIn: "Made in Mexico",
     madeInAlt: "Made in Mexico - Mexico's Ministry of Economy",
@@ -102,7 +100,6 @@ const T: Copy<FooterCopy> = {
     mail: "Correo",
     home: "Collecta, ir al inicio",
     nav: "Pie de página",
-    place: "Puebla, México",
     top: "Volver arriba",
     madeIn: "Hecho en México",
     madeInAlt: "Hecho en México - Secretaría de Economía",
@@ -110,14 +107,7 @@ const T: Copy<FooterCopy> = {
 };
 
 const channels = (t: FooterCopy) => [
-  {
-    label: WHATSAPP_LABEL,
-    href: WHATSAPP,
-    external: true,
-    Icon: MessageCircle,
-    name: "WhatsApp",
-  },
-  { label: EMAIL, href: `mailto:${EMAIL}`, Icon: Mail, name: t.mail },
+  { label: EMAIL, href: `mailto:${EMAIL}`, Icon: Mail, name: t.mail, external: false },
 ];
 
 export function Footer({ lang }: { lang: Lang }) {
@@ -192,7 +182,7 @@ export function Footer({ lang }: { lang: Lang }) {
         <div className="mt-16 flex flex-wrap items-center justify-between gap-6 border-t border-(--line) py-8">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <p className="eyebrow">
-              © {new Date().getFullYear()} Collecta · {t.place}
+              © {new Date().getFullYear()} Collecta
             </p>
             <a
               href="#top"

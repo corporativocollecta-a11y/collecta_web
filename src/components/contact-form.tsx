@@ -8,7 +8,6 @@ import {
   Building2,
   Check,
   Mail,
-  MessageCircle,
   Sprout,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,7 +18,7 @@ import {
   cropText,
   type CropValue,
 } from "@/components/crop-picker";
-import { EMAIL, WHATSAPP } from "@/lib/contact";
+import { EMAIL } from "@/lib/contact";
 import { useLang } from "@/components/lang-provider";
 import type { Copy, Lang } from "@/lib/i18n";
 
@@ -27,7 +26,7 @@ import type { Copy, Lang } from "@/lib/i18n";
    posting the same JSON to the same endpoint (/api/contact, type "cliente" | "productor").
    The amount of data is intentional: Collecta wants the full picture before calling.
    In this local draft the endpoint doesn't exist yet, so a failed send says so and offers
-   WhatsApp and email instead of silently losing the request. */
+   email instead of silently losing the request. */
 
 const ENDPOINT = process.env.NEXT_PUBLIC_CONTACT_ENDPOINT ?? "/api/contact";
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -952,14 +951,6 @@ ${c.mensaje}`
         >
           <p className="text-sm text-foreground/90">{failed}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <a
-              href={WHATSAPP}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="press inline-flex h-10 items-center gap-2 rounded-full bg-foreground/10 px-4 text-sm text-foreground hover:bg-foreground/15"
-            >
-              <MessageCircle className="size-4" aria-hidden /> WhatsApp
-            </a>
             <a
               href={`mailto:${EMAIL}`}
               className="press inline-flex h-10 items-center gap-2 rounded-full bg-foreground/10 px-4 text-sm text-foreground hover:bg-foreground/15"

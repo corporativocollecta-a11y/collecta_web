@@ -1,48 +1,38 @@
-import { ArrowUpRight, Mail, MapPin, MessageCircle } from "lucide-react";
+import { ArrowUpRight, Mail } from "lucide-react";
 import { ContactForm } from "@/components/contact-form";
-import { EMAIL, WHATSAPP, WHATSAPP_LABEL } from "@/lib/contact";
+import { EMAIL } from "@/lib/contact";
 import { Reveal } from "@/components/reveal";
 import type { Copy, Lang } from "@/lib/i18n";
 
-/* Channels: WhatsApp first (the producers' main channel), then email, then where we are.
+/* Channels: email only (phone number and address were taken off the site on purpose).
    The COS platform link was dropped: it's an internal tool, clients don't use it. */
 const T: Copy<{
   eyebrow: string;
   h2: string;
   h2Em: string;
   lead: string;
-  location: string;
-  place: string;
 }> = {
   en: {
     eyebrow: "[07] Join the ecosystem",
     h2: "Let's talk about",
     h2Em: "your supply chain",
     lead: "If you want to be part of the Collecta ecosystem, as a buyer, grower or partner, write to us.",
-    location: "Location",
-    place: "Puebla, Mexico",
   },
   es: {
     eyebrow: "[07] Únete al ecosistema",
     h2: "Hablemos de",
     h2Em: "tu cadena",
     lead: "Si quieres formar parte del ecosistema Collecta, ya sea como cliente, productor o aliado, escríbenos.",
-    location: "Ubicación",
-    place: "Puebla, México",
   },
 };
 
-const channels = (t: (typeof T)[Lang]) => [
-  {
-    k: "WhatsApp",
-    v: WHATSAPP_LABEL,
-    href: WHATSAPP,
-    external: true,
-    Icon: MessageCircle,
-  },
-  { k: "Email", v: EMAIL, href: `mailto:${EMAIL}`, Icon: Mail },
-  { k: t.location, v: t.place, Icon: MapPin },
-];
+const channels: {
+  k: string;
+  v: string;
+  href?: string;
+  external?: boolean;
+  Icon: typeof Mail;
+}[] = [{ k: "Email", v: EMAIL, href: `mailto:${EMAIL}`, Icon: Mail }];
 
 export function Contact({ lang }: { lang: Lang }) {
   const t = T[lang];
@@ -62,7 +52,7 @@ export function Contact({ lang }: { lang: Lang }) {
           </p>
 
           <ul className="mt-10 border-t border-(--line)">
-            {channels(t).map(({ k, v, href, external, Icon }) => (
+            {channels.map(({ k, v, href, external, Icon }) => (
               <li key={k} className="border-b border-(--line)">
                 {href ? (
                   <a

@@ -28,7 +28,6 @@ const jsonLd = {
   url: "https://collectaproduce.com",
   logo: "https://collectaproduce.com/images/logo.png",
   email: "contacto@collectaproduce.com",
-  address: { "@type": "PostalAddress", addressLocality: "Puebla", addressCountry: "MX" },
 };
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
