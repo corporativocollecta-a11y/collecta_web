@@ -29,6 +29,16 @@
     trigo: "El precio al consumidor es de harina de trigo empacada; el rural es de grano.",
     arroz: "El precio rural es de arroz palay (con cáscara); el mayoreo y el consumidor son de arroz pulido: de 1 kg de palay salen cerca de 0.72 kg de pulido."
   };
+  // Frontera (USDA) contra mayoreo nacional (SNIIM): productos donde se cotizan tipos distintos y no se puede decir qué
+  // canal deja más, y productos donde el mayoreo mezcla variedades (la comparación sirve, pero se avisa)
+  const exportarNoComparable = {
+    chile: "En la frontera se cotiza pimiento morrón y en México se promedian jalapeño, serrano, morrón y poblano: no se puede decir qué canal deja más.",
+    lechuga: "En la frontera se cotiza lechuga iceberg y en México romana y orejona: no se puede decir qué canal deja más."
+  };
+  const exportarMezcla = {
+    jitomate: "En la frontera se cotiza saladette; el mayoreo de México promedia saladette y bola.",
+    limon: "En la frontera se cotiza limón persa; el mayoreo de México promedia persa y mexicano."
+  };
   const usdaES = s => s == null || document.documentElement.lang === "en" ? s : USDA_ES.reduce((x, [re, r]) => x.replace(re, r), String(s));
 
   let cache = null;
@@ -111,5 +121,5 @@
     return window.L.circleMarker([lat, lon], { radius: radio, color: t.sel, weight: 1.2, opacity: 0.8, fillColor: t.sel, fillOpacity: 0.08, interactive: false }).addTo(capa);
   }
 
-  window.Paleta = { usdaES, precioNoComparable, tokens, refrescar, auto, imp, rel, cargar, geoRegiones, geoPaises, coropletas, ruta, origen, volumen };
+  window.Paleta = { usdaES, precioNoComparable, exportarNoComparable, exportarMezcla, tokens, refrescar, auto, imp, rel, cargar, geoRegiones, geoPaises, coropletas, ruta, origen, volumen };
 })();

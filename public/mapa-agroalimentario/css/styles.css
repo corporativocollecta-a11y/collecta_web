@@ -358,9 +358,6 @@ table.acceso .est { font-style: normal; font-size: 12px; }
 /* Ficha de decisión al inicio de Exportar */
 .ficha-decision { border: 1px solid var(--linea); border-left: 3px solid var(--c-importa); border-radius: 8px; padding: 8px 10px; margin: 10px 0; }
 .ficha-decision .kpis { margin-top: 4px; }
-/* Resumen ejecutivo de una línea bajo el nombre del producto */
-.ejecutivo { margin: 2px 0 8px; padding: 6px 10px; border-left: 3px solid var(--c-importa); font-size: 13.5px; line-height: 1.45; }
-.ejecutivo span { white-space: normal; }
 .nota {
   font-size: 12.5px; background: var(--papel-2); border: 1px solid var(--linea); border-left: 3px solid var(--productor);
   padding: 9px 11px; border-radius: 8px; margin: 12px 0; line-height: 1.5;
@@ -368,7 +365,7 @@ table.acceso .est { font-style: normal; font-size: 12px; }
 .ctrl { margin: 14px 0; }
 .ctrl label { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 6px; }
 .ctrl label b { font-family: var(--dato); font-weight: 500; white-space: nowrap; }
-.ctrl input[type=range] { width: 100%; accent-color: var(--productor); }
+.ctrl input[type=range] { width: 100%; margin-inline: 0; accent-color: var(--productor); }
 select { width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--linea); font-size: 13px; background: var(--papel-2); }
 .btn { border: 1px solid var(--linea); background: var(--papel-2); padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 500; }
 .btn:hover { border-color: var(--acento); color: var(--acento); }
@@ -1028,3 +1025,37 @@ body.analizando { overflow: hidden; }
 @media (max-width: 900px) {
   .controles-mapa { top: calc(var(--hueco) + 66px); }
 }
+
+/* ---------- Respuesta al inicio de cada pestaña y temas de detalle (js/respuesta.js) ---------- */
+.respuesta { margin: 6px 0 14px; }
+.resp-titulo { margin: 0 0 6px; font-size: 19px; font-weight: 600; line-height: 1.28; letter-spacing: -.012em; text-wrap: balance; }
+.resp-sub { margin: 0 0 14px; font-size: 13.5px; line-height: 1.5; color: var(--suave); }
+.resp-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--linea); margin-bottom: 14px; }
+.resp-cifras > div { padding: 10px 10px 11px; min-width: 0; }
+.resp-cifras > div:first-child { padding-left: 0; }
+.resp-cifras > div + div { border-left: 1px solid var(--linea); }
+.resp-cifras b { display: block; font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.resp-cifras span { display: block; margin-top: 3px; font-size: 12px; line-height: 1.35; color: var(--suave); }
+.resp-graf { margin: 0 0 10px; }
+.resp-graf figcaption { font-size: 12.5px; font-weight: 600; margin-bottom: 8px; }
+.resp-barra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; margin-bottom: 9px; font-size: 12.5px; line-height: 1.3; }
+.resp-barra > span { color: var(--suave); }
+.resp-barra > b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.resp-barra > i { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: var(--papel-2); overflow: hidden; }
+.resp-barra em { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.resp-graf svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: crosshair; }
+.resp-graf svg text { font: 500 12px var(--ui); fill: var(--suave); }
+.resp-graf svg text.v { fill: var(--tinta); font-weight: 600; }
+.resp-graf polyline { fill: none; stroke: var(--c-exc); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.resp-graf .eje { stroke: var(--linea); }
+.resp-graf .guia { stroke: var(--tenue); stroke-dasharray: 2 3; }
+.resp-graf circle { fill: var(--c-exc); stroke: var(--papel); stroke-width: 2; }
+.resp-lectura { font-size: 12.5px; color: var(--suave); margin-bottom: 2px; }
+.resp-lectura b { color: var(--tinta); }
+.resp-nota { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--suave); }
+.tema { margin-top: 24px; }
+.contenido .tema-titulo { margin: 0 0 4px; font-size: 15px; }
+.tema .seccion .sec-titulo { font-weight: 500; }
+.sec-cuerpo > .alerta-oferta > .etq, .sec-cuerpo > .alerta-oferta > h3 { display: none; }
+.sec-cuerpo > .alerta-oferta, .sec-cuerpo > .hallazgos { margin-top: 0; }
+@media print { .respuesta { break-inside: avoid; } }

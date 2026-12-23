@@ -78,18 +78,24 @@
     const filas = [...ind].sort(ORDENES[orden][1]);
     const anio = window.PRODUCCION_SIAP?.anio ?? "";
 
+    const S = (id, html, resumen) => window.Seccion.envolver(id, html, resumen);
+    const masExp = [...ind].sort((a, b) => b.exportUSD - a.exportUSD).slice(0, 5);
+    const cubren = ind.length - deficit.length;
+    const alertas = window.AlertasPrecio?.tableroHTML() ?? "", oferta = window.Alerta?.tableroHTML() ?? "";
     return `
-      <div class="resumen-cabeza">
-        <span class="etq">Panorama nacional ${anio}</span>
-        <h2>${ind.length} productos agrícolas, de la parcela al plato</h2>
-        <p class="sub">Elige un producto en la lista o en la tabla para ver su mapa, su cadena de precio y sus escenarios.</p>
-      </div>
-      <div class="cifras-resumen">
-        <div><b>${usd(totalUSD)}</b><span>exportados en ${anio}</span></div>
-        <div><b>$${Math.round(minP.alProductor * 100)}–${Math.round(maxP.alProductor * 100)}</b><span>de cada $100 que paga el consumidor llegan al productor, según el producto</span></div>
-        <div><b>${deficit.length}</b><span>${deficit.length === 1 ? "producto no cubre" : "productos no cubren"} su consumo</span></div>
-      </div>
-      <div class="orden" role="group" aria-label="Ordenar tabla">${Object.entries(ORDENES).map(([k, [t]]) =>
+      <h2>México, ${anio}</h2>
+      ${window.Respuesta.bloque({
+        titulo: `México produce lo suficiente para su consumo en ${cubren} de ${ind.length} productos`,
+        sub: deficit.length ? `No le alcanza en ${deficit.sort((a, b) => a.auto - b.auto).slice(0, 5).map(x => x.nombre.toLowerCase()).join(", ")}${deficit.length > 5 ? ` y ${deficit.length - 5} más` : ""}.` : "",
+        cifras: [[usd(totalUSD), "exporta en estos productos"], [`$${Math.round(minP.alProductor * 100)}–${Math.round(maxP.alProductor * 100)}`, "de cada $100 del consumidor llegan al productor"], [String(deficit.length), deficit.length === 1 ? "producto no cubre su consumo" : "productos no cubren su consumo"]],
+        grafica: window.Respuesta.barras("Lo que más exporta, en valor", masExp.map(x => [x.nombre, x.exportUSD, usd(x.exportUSD), "var(--c-exc)"])),
+        notas: ["Se compara la cosecha con el consumo, antes de exportar. Elige un producto en la lista para ver el suyo."]
+      })}
+      ${window.Respuesta.tema("Lo que se movió",
+        alertas ? S("res_alertas", `<h3>Precios y embarques de la semana</h3>${alertas}`, "Los cambios más fuertes, por producto") : "",
+        oferta ? S("res_oferta", `<h3>Más o menos oferta en los próximos meses</h3>${oferta}`, "Según lo sembrado y lo que falta por cosechar") : "")}
+      ${window.Respuesta.tema("Todos los productos",
+        S("res_tabla", `<h3>Comparar los ${ind.length} productos</h3><div class="orden" role="group" aria-label="Ordenar tabla">${Object.entries(ORDENES).map(([k, [t]]) =>
         `<button type="button" data-orden="${k}" aria-pressed="${k === orden}">${t}</button>`).join("")}</div>
       <div class="desplaza"><table class="tabla-resumen">
         <thead><tr><th>Producto</th><th class="num">Autosuf.</th><th class="num">Al productor<br><span class="est">de cada $100</span></th><th class="num">Exporta US$</th><th>Cosecha</th></tr></thead>
@@ -101,14 +107,13 @@
             <td class="num">${x.exportUSD >= 1e9 ? (x.exportUSD / 1e9).toFixed(2) + " mil M" : x.exportUSD >= 1e6 ? fmt(x.exportUSD / 1e6) + " M" : x.exportUSD > 0 ? "< 1 M" : "—"}</td>
             <td title="Producción mensual (Panorama SIAP)">${chispa(x.mensual, x.color)}</td>
           </tr>`).join("")}</tbody>
-      </table></div>
-      <div class="hallazgos">
-        <span class="etq">Lo que muestran los datos</span>
+      </table></div>`, "Autosuficiencia, parte del productor, exportación y cosecha"),
+        S("res_hallazgos", `<h3>Lo que muestran los datos</h3><div class="hallazgos">
         ${minP ? `<p class="hallazgo"><span><b>${minP.nombre}</b> es el producto donde menos llega al campo: $${Math.round(minP.alProductor * 100)} de cada $100 que paga el consumidor. En <b>${maxP.nombre}</b> llegan $${Math.round(maxP.alProductor * 100)}.</span></p>` : ""}
         ${topExp ? `<p class="hallazgo"><span><b>${topExp.nombre}</b> es el principal producto de exportación: ${usd(topExp.exportUSD)}, ${pct(topExp.exportUSD / totalUSD)} del total de estos productos.</span></p>` : ""}
         ${brechas.length ? `<p class="hallazgo"><span>En <b>${brechas.map(x => x.nombre.split(" ")[0].toLowerCase()).join(", ")}</b> la disponibilidad ${anio} quedó por debajo del consumo oficial (datos ${window.CONSUMO_OFICIAL?.anioDatos ?? ""}; hasta ${pct(-brechas[0].brecha)} menos): la cosecha bajó y la exportación se mantuvo.</span></p>` : ""}
         ${deficit.some(x => x.auto < 0.9) ? `<p class="hallazgo"><span>México importa una parte relevante de lo que consume en <b>${deficit.filter(x => x.auto < 0.9).map(x => x.nombre.toLowerCase()).join(", ")}</b>.</span></p>` : ""}
-      </div>`;
+      </div>`, "Dónde llega menos al campo, qué se exporta y qué se importa"))}`;
   }
 
   window.Resumen = { indicadores, listaHTML, panelHTML };

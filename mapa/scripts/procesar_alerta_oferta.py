@@ -19,6 +19,7 @@ import json
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from calendar import monthrange
 from datetime import date
 from pathlib import Path
 
@@ -50,6 +51,8 @@ def ultimo_mes(anio):
     for m in range(date.today().month if anio == date.today().year else 12, 0, -1):
         _, corte = tabla4(consulta(CULTIVOS["jitomate"], anio, m))
         if corte and str(anio) in corte:
+            if not corte[0].isdigit():   # el SIAP a veces publica el mes sin la fecha ("Situación al  de 2026")
+                corte = f"{monthrange(anio, m)[1]} de {MESES[m - 1]} de {anio}"
             return m, corte
         # mes todavía sin publicar: no se guarda la respuesta, para volver a pedirlo la próxima vez
         (RAIZ / "data" / "fuentes" / "siap_avance" / f"{CULTIVOS['jitomate']}_{anio}_{m:02d}.html").unlink(missing_ok=True)

@@ -483,7 +483,7 @@
   const envolverRes = t => t && en() ? `<span translate="no">${t}</span>` : t;
   function resumenTxt(fuente, k) {
     usar(fuente);
-    if (!cargado(k)) return tx("Cargando la serie diaria…", "Loading the daily series…");
+    if (!cargado(k)) return tx("Ábrela para ver la serie diaria", "Open to see the daily series");   // se baja al abrir la sección
     if (!disponible(k)) return "";
     const p = ficha(k), f = usaKg(k) ? 1 / p.kgEmpaque : 1, c = p.dias.map(d => d[1] * f), M = F.moneda;
     const u = F.id === "mayoreo" || usaKg(k) ? tx("el kg", "per kg") : F.id === "consumidor" ? presentacionES(p.empaque) : tx("la caja", "per box");
@@ -776,7 +776,17 @@
     const b = ev.target.closest?.("[data-gfr-solo]");
     if (b) abrir(b.dataset.gfrSolo, "frontera");
   });
-  window.Graficos = { disponible: k => (usar("frontera"), disponible(k)), fronteraHTML, fronteraResumen, listaSoloPrecioHTML,
+  // Precio semanal en la frontera del producto (variedad y cruces de omisión) para la gráfica de la respuesta de Exportar
+  function semanalFrontera(k) {
+    usar("frontera");
+    const b = D()?.productos?.[k];
+    if (!b) return null;
+    const v = b.variantes?.[b.varOmision ?? 0] ?? b, A = v.anio ?? b.anio ?? D().anio, f = v.kgEmpaque ? 1 / v.kgEmpaque : 1, g = new Map();
+    (v.dias ?? []).forEach(([md, p]) => { const s = lunes(md, A); if (!g.has(s)) g.set(s, []); g.get(s).push([md, p * f]); });
+    const nombre = v.nombre ? varNombre(v) : mercanciaTxt(v.mercancia ? v : b, k);
+    return { anio: A, kg: !!v.kgEmpaque, mixto: !!b.mixto, nombre, pts: [...g.values()].map(d => [d[0][0], d.reduce((t, x) => t + x[1], 0) / d.length]) };
+  }
+  window.Graficos = { semanalFrontera, disponible: k => (usar("frontera"), disponible(k)), fronteraHTML, fronteraResumen, listaSoloPrecioHTML,
     disponibleMayoreo, mayoreoHTML, mayoreoResumen, disponibleEua, euaHTML, euaResumen,
     disponibleOrigen, origenHTML, origenResumen, disponibleConsumidor, consumidorHTML, consumidorResumen, cadenaHTML, resumenCadena, abrir };
 })();

@@ -268,39 +268,88 @@
   // ---------- Secciones plegables y utilidades de los paneles ----------
   const S = (id, html, resumen, op) => Seccion.envolver(id, html, resumen, op);
   const AUTO = '<span data-auto>Cargando la serie…</span>';   // js/historia.js lo llena al cargar la serie
-  const pctFino = s => (s < 0.01 || s > 0.99) && s < 1 ? (s * 100).toFixed(1) + "%" : pct(s);
+  // 99.97% no se redondea a "100.0%": si no es el total, se queda en 99.9%
+  const pctFino = s => s >= 1 ? pct(s) : s > 0.99 ? (Math.floor(s * 1000) / 10).toFixed(1) + "%" : s < 0.01 ? (s * 100).toFixed(1) + "%" : pct(s);
   const barras = obj => Object.entries(obj ?? {}).map(([pais, s]) =>
     `<div class="barra-h"><span class="n">${pais}</span><span class="b"><i style="width:${s * 100}%"></i></span><span class="x">${pctFino(s)}</span></div>`).join("");
   const usd = v => v >= 1e9 ? `US$${(v / 1e9).toFixed(2)} mil M` : v >= 1e6 ? `US$${fmt(v / 1e6)} M` : `US$${fmt(v / 1e3)} mil`;
 
-  // Resumen ejecutivo de una línea: dónde se produce, cuánto se exporta y a dónde, si alcanza para el consumo y la
-  // oferta por venir (alerta SIAP). Cada parte va en su <span> para que js/idioma.js la traduzca por separado.
-  function resumenEjecutivo(res) {
-    const n = res.nacional, p = res.producto;
-    const lider = [...res.filas].sort((a, b) => b.prod - a.prod)[0];
-    const partes = [];
-    if (n.produccion > 0 && lider?.prod > 0) partes.push(`${fmtT(n.produccion)} al año, ${pct(lider.prod / n.produccion)} en ${lider.nombre}`);
-    const exp = p.exportacion / (n.produccion || 1);
-    const dest = Object.entries(p.destinos ?? {}).sort((a, b) => b[1] - a[1])[0];
-    // Si la exportación oficial pasa de la producción del SIAP las dos cifras no cuadran (pepino, calabacita, berenjena):
-    // se dice en toneladas en vez de dar un porcentaje sin sentido
-    const noCuadra = p.exportacion >= n.produccion * 0.95;
-    if (noCuadra) partes.push(`exporta ${fmtT(p.exportacion)}${dest ? `, ${pctFino(dest[1])} a ${dest[0]}` : ""}: más de lo que el SIAP registra como producción`);
-    else if (p.exportacion > 0 && exp >= 0.01) partes.push(dest ? `exporta ${pct(Math.min(1, exp))}, ${pctFino(dest[1])} de eso a ${dest[0]}` : `exporta ${pct(Math.min(1, exp))}`);
-    // Con las cifras oficiales (las mismas del encabezado): lo que queda en el país = producción − exportación + importación
-    const disp = n.produccion - (p.exportacion ?? 0) + (p.importacion ?? 0), imp = (p.importacion ?? 0) / (disp || 1);
-    if (imp >= 0.05) partes.push(`importa ${pct(Math.min(1, imp))} de lo que consume`);
-    const cubre = disp / (n.demanda || 1);
-    // con el consumo aparente (sin consumo oficial) "lo que queda cubre su consumo" es cierto por definición: no se dice
-    if (!noCuadra && res.base === "oficial") partes.push(cubre < 0.9 ? `lo que queda en el país cubre ${pct(cubre)} del consumo de referencia`
-      : cubre > 1.1 ? `lo que queda en el país supera ${pct(cubre - 1)} el consumo de referencia` : "lo que queda en el país cubre su consumo");
-    const al = window.Alerta?.disponible(res.clave) ? Alerta.calcular(res.clave) : null;
-    if (al?.s != null) {
-      const s = al.s, r = Math.round(s * 100);
-      const cuanto = s >= 0.15 ? "mucho mayor que en" : s >= 0.05 ? "mayor que en" : s > -0.05 ? "similar a" : s > -0.15 ? "menor que en" : "mucho menor que en";
-      partes.push(`oferta por venir ${cuanto} años anteriores (${r > 0 ? "+" : r < 0 ? "−" : "±"}${Math.abs(r)}%)`);
+  // ---------- Respuesta al inicio de cada pestaña (js/respuesta.js) ----------
+  const listaY = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a.at(-1);
+  const vecesTxt = r => (r < 10 ? r.toFixed(1) : r.toFixed(0)) + " veces";
+  // La exportación oficial pasa de lo que el SIAP registra como cosecha (pepino, calabacita): "lo que queda" no tiene sentido
+  const noCuadra = res => res.producto.exportacion >= res.nacional.produccion * 0.95;
+
+  function respuestaProducto(res) {
+    const n = res.nacional, p = res.producto, nom = p.nombre.toLowerCase(), N = res.filas.length;
+    const falta = res.filas.filter(f => f.autosuf < 1).length;
+    const sobra = res.filas.map(f => ({ f, x: f.prod - f.demanda })).filter(z => z.x > 0).sort((a, b) => b.x - a.x);
+    const totSobra = sobra.reduce((t, z) => t + z.x, 0), top = sobra.slice(0, 3);
+    const queda = n.produccion - p.exportacion + p.importacion, malas = noCuadra(res);
+    const items = [["Cosecha", n.produccion, fmtT(n.produccion), "var(--productor)"], ["Sale a exportación", p.exportacion, fmtT(p.exportacion), "var(--c-exc)"]];
+    if (p.importacion >= n.demanda * 0.01) items.push(["Entra de importación", p.importacion, fmtT(p.importacion), "var(--c-importa)"]);
+    if (!malas) items.push(["Queda en el país", queda, fmtT(queda), "var(--productor)"]);
+    if (res.base === "oficial" && !malas) items.push(["Consumo de referencia", n.demanda, fmtT(n.demanda), "var(--suave)"]);
+    const cubre = queda / (n.demanda || 1);
+    return Respuesta.bloque({
+      titulo: falta === 0 ? `Todos los estados cubren su consumo de ${nom} con lo que producen`
+        : falta === 1 ? `A 1 de ${N} estados no le alcanza su propia producción de ${nom}` : `A ${falta} de ${N} estados no les alcanza su propia producción de ${nom}`,
+      sub: !top.length ? "" : top.length === 1 ? `${top[0].f.nombre} es el único con excedente.`
+        : `${listaY(top.map(z => z.f.nombre))} juntan ${pctFino(top.reduce((t, z) => t + z.x, 0) / totSobra)} del excedente.`,
+      cifras: [[fmtT(n.produccion), "produce México al año"], [fmtT(p.exportacion), "exporta"], [fmtT(p.importacion), "importa"]],
+      grafica: Respuesta.barras("De la cosecha al consumo, al año", items),
+      notas: [malas ? "La exportación oficial es mayor o casi igual a la cosecha registrada: las dos fuentes no cuadran. Detalle en Cómo se calculó."
+        : res.base !== "oficial" ? "" : cubre < 0.9 ? `Lo que queda cubre ${pct(cubre)} del consumo de referencia. Cosecha y consumo vienen de fuentes distintas: parte de la diferencia puede ser de medición.`
+        : cubre > 1.1 ? `Lo que queda supera ${pct(cubre - 1)} el consumo de referencia.` : "Lo que queda en el país cubre el consumo de referencia."]
+    });
+  }
+
+  function respuestaExportar(k, f, tarifa) {
+    const n = res.nacional, p = res.producto, nom = p.nombre.toLowerCase();
+    const exp = f && window.PreciosEUA?.netoMejor(k, f, tarifa), nac = f && window.Planeador?.centralAnual(k, f, tarifa);
+    const dest = Object.entries(p.destinos ?? {}).sort((a, b) => b[1] - a[1]), d1 = dest[0];
+    const parte = n.produccion > 0 ? p.exportacion / n.produccion : 0, anio = window.PRECIOS_EUA?.anio ?? "";
+    let titulo, sub, cifras;
+    const sale = noCuadra(res) ? [fmtT(p.exportacion), "se exportan al año"] : [pct(parte), "de la cosecha se exporta"];
+    const distinto = window.Paleta.exportarNoComparable[k];
+    if (exp && nac && !distinto) {
+      const d = exp.neto - nac.n;
+      titulo = Math.abs(d) < nac.n * 0.03 ? `Exportar o vender ${nom} en México deja casi lo mismo por kilo`
+        : d > 0 ? `Exportar ${nom} deja ${mxn(d)} más por kilo que vender en México` : `Vender ${nom} en México deja ${mxn(-d)} más por kilo que exportar`;
+      sub = `<span>Desde ${f.nombre}, por <span translate="no">${exp.nombre.split(",")[0]}</span>, ya sin flete${exp.ad ? " ni antidumping" : ""}; precios de ${anio}.</span> <span>El precio en la frontera todavía incluye empaque, enfriado y trámites, que aquí no se descuentan.</span>`;
+      cifras = [[mxn(exp.neto), "neto por kilo al exportar"], [mxn(nac.n), "neto por kilo en México"], sale];
+    } else {
+      titulo = !(p.exportacion > 0) ? `No hay exportación registrada de ${nom}`
+        : p.importacion > p.exportacion ? `México compra más ${nom} del que vende al exterior`
+        : d1 ? `${pctFino(d1[1])} de la exportación de ${nom} va a ${d1[0]}` : `México exporta ${fmtT(p.exportacion)} de ${nom}`;
+      sub = distinto ? distinto : window.Granos?.esGrano(k) ? "" : window.FRONTERA_DIARIA?.productos?.[k]
+        ? "El USDA publica su precio diario en la frontera, pero falta el promedio anual por cruce para calcular cuánto queda al exportar."
+        : "El USDA no publica su precio en la frontera: no se puede calcular cuánto queda al exportar.";
+      cifras = [[fmtT(p.exportacion), "exporta México"], p.importacion > p.exportacion ? [fmtT(p.importacion), "importa"] : sale];
+      if (p.valorExportUSD) cifras.push([usd(p.valorExportUSD), "vale la exportación"]);
     }
-    return `<p class="ejecutivo">${partes.map(x => `<span>${x}</span>`).join(" · ")}</p>`;
+    const sem = window.Graficos?.semanalFrontera(k), acc = window.Acceso?.celda(k, "US");
+    const grafica = sem?.pts.length > 2 ? Respuesta.linea(`<span>Precio en la frontera ${sem.anio}, US$ por ${sem.kg ? "kilo" : "caja"}</span> · <span translate="no">${sem.nombre}</span>${sem.mixto ? " <span>(mezcla de México y EE. UU.)</span>" : ""}`, sem.pts, "US$")
+      : d1 ? Respuesta.barras("A dónde va la exportación", dest.slice(0, 4).map(([d, v]) => [d, v, pctFino(v), "var(--c-exc)"])) : "";
+    return Respuesta.bloque({ titulo, sub, cifras, grafica,
+      notas: [exp && nac ? window.Paleta.exportarMezcla[k] : "", acc ? `${Acceso.etiqueta(acc)} <span>Entrada a EE. UU.:</span> <span${Acceso.tn()}>${Acceso.arancel(acc) ?? ""}</span>` : ""] });
+  }
+
+  function respuestaEntidad(f, recibe) {
+    const nom = res.producto.nombre.toLowerCase(), r = f.autosuf, dif = f.prod - f.demanda, falta = recibe.filter(x => x.importado).reduce((t, x) => t + x.t, 0);
+    const resto = f.prod - Math.min(f.prod, f.demanda) - f.envia - f.exporta;
+    const items = r >= 1
+      ? [["Se consume en el estado", f.demanda, fmtT(f.demanda), "var(--productor)"], ["Va a otros estados", f.envia, fmtT(f.envia), "var(--c-exc)"], ["Se exporta", f.exporta, fmtT(f.exporta), "var(--c-exc)"],
+        ...(resto > f.prod * 0.01 ? [["Sin destino asignado", resto, fmtT(resto), "var(--suave)"]] : [])]
+      : [["Cosecha propia", f.prod, fmtT(f.prod), "var(--productor)"], ...recibe.filter(x => !x.importado).slice(0, 3).map(x => [`Llega de ${x.origen.nombre}`, x.t, fmtT(x.t), "var(--c-exc)"]),
+        ...(falta > f.demanda * 0.01 ? [["Faltante sin cubrir", falta, fmtT(falta), "var(--c-importa)"]] : [])];
+    return Respuesta.bloque({
+      titulo: !(f.prod > 0) ? `${f.nombre} no registra producción de ${nom}` : r >= 2 ? `${f.nombre} produce ${vecesTxt(r)} lo que consume de ${nom}`
+        : r >= 1 ? `${f.nombre} produce lo que consume de ${nom}` : `${f.nombre} cubre ${pctFino(r)} de su consumo de ${nom}`,
+      sub: r >= 1 ? "El excedente sale a otros estados o al extranjero." : "La diferencia tiene que llegar de otros estados o de fuera.",
+      cifras: [[fmtT(f.prod), f.estimado ? "produce (estimado)" : "produce"], [fmtT(f.demanda), "consume"], [fmtT(Math.abs(dif)), dif >= 0 ? "le sobran" : "le faltan"]],
+      grafica: Respuesta.barras(r >= 1 ? "A dónde va su cosecha, según el modelo" : "De dónde se abastece, según el modelo", items)
+    });
   }
 
   // Ficha de decisión al inicio de Exportar: acceso y arancel en EE. UU., neto por kg exportando contra venderlo en una
@@ -315,17 +364,15 @@
     const meses = r.startsWith("Mejores precios") ? r.split(" · ")[0] : "";
     if (!acc && !exp && !nac) return "";
     const mxn2 = n => "$" + n.toFixed(2);
-    const gana = exp && nac ? (exp.neto >= nac.n ? "exp" : "nac") : null;
-    return `<div class="ficha-decision">
-      <span class="etq">Lo esencial para decidir · ${f.nombre}</span>
+    const distinto = window.Paleta.exportarNoComparable[k];
+    const gana = exp && nac && !distinto ? (exp.neto >= nac.n ? "exp" : "nac") : null;
+    return `<h3>Las cuentas para decidir: ${f.nombre}</h3><div class="ficha-decision">${distinto ? `<p class="sub">${distinto}</p>` : ""}
       <div class="kpis">
         ${acc ? `<div class="kpi"><div class="v" style="font-size:15px">${window.Acceso.etiqueta(acc)}</div><div class="l">Acceso a EE. UU.: <span${window.Acceso.tn()}>${window.Acceso.arancel(acc) ?? ""}</span></div></div>` : ""}
         ${exp ? `<div class="kpi${gana === "exp" ? " destacado" : ""}"><div class="v">${mxn2(exp.neto)}/kg</div><div class="l">exportando por <span translate="no">${exp.nombre.split(",")[0]}</span> (precio en la frontera menos flete${exp.ad ? " y antidumping" : ""}; mediana del año)</div></div>` : ""}
         ${nac ? `<div class="kpi${gana === "nac" ? " destacado" : ""}"><div class="v">${mxn2(nac.n)}/kg</div><div class="l">vendiendo en el mercado nacional: típico de ${nac.centrales} centrales de abasto (mayoreo menos 25% de margen del mayorista y el flete); hasta ${mxn2(nac.mejor.n)} en <span translate="no">${nac.mejor.central}</span></div></div>` : ""}
       </div>
       ${window.PreciosCanada?.lineaFicha(k) ? `<p class="sub">${PreciosCanada.lineaFicha(k)}</p>` : ""}
-      ${!exp && nac ? `<p class="sub">${window.FRONTERA_DIARIA?.productos?.[k] ? `El USDA sí publica el precio diario de ${res.producto.nombre.toLowerCase()} en la frontera (gráfica más abajo). Falta su promedio anual por cruce, así que el neto de exportar no se calcula.`
-        : `El USDA no publica un precio en la frontera para ${res.producto.nombre.toLowerCase()}: no se puede calcular el neto de exportar.`}</p>` : ""}
       ${meses ? `<p class="sub">${meses} en EE. UU. Mes a mes, en <i>Planear la venta</i>.</p>` : `<p class="sub">Mes a mes, en <i>Planear la venta</i>.</p>`}
     </div>`;
   }
@@ -345,7 +392,7 @@
   function renderBalance() {
     const n = res.nacional, p = res.producto;
     const top = [...res.filas].sort((a, b) => b.prod - a.prod).slice(0, 12);
-    const nota = (p.nota ? `<div class="nota">${p.nota}</div>` : "") + (res.inconsistente
+    const nota = (res.inconsistente
       ? `<div class="nota" style="border-color:#c0392b">⚠ La exportación ${p.fuenteComercio ? "oficial" : "preliminar"} (${fmtT(p.exportacion)})
          es mayor o casi igual a la producción ${p.fuente ?? ""} (${fmtT(p.nacional)}): las dos fuentes no cuadran
          (posible sub-registro de producción en invernadero, o diferencias de cobertura de la fracción arancelaria).
@@ -354,10 +401,7 @@
       (p.fuenteComercio ? `<span class="tag ok">Comercio: ${p.fuenteComercio}</span> ` : `<span class="tag def">Comercio preliminar</span> `);
     const primero = obj => Object.entries(obj ?? {}).sort((a, b) => b[1] - a[1])[0];
     const origen1 = primero(p.origenes);
-    document.getElementById("tab-balance").innerHTML = `
-      <h2>${p.nombre}</h2>
-      ${resumenEjecutivo(res)}
-      ${window.AlertasPrecio ? AlertasPrecio.productoHTML(res.clave) : ""}
+    const calculo = `<h3>Cómo se calculó</h3>
       <p class="sub">${fuente}${p.consumoOficial ? `<span class="tag ok">Consumo: Panorama SIAP ${window.CONSUMO_OFICIAL.publicacion} (datos ${window.CONSUMO_OFICIAL.anioDatos})</span> ` : ""}${p.tipo}
         · consumo usado: <b>${res.pc.toFixed(1)} kg/persona/año</b>
         ${escenario().consumoPC != null ? "(escenario)" : res.base === "oficial" && p.consumoOficial ? `(oficial, Panorama p. ${p.paginaPanorama})` : res.inconsistente ? "(referencia)" : "(consumo aparente " + (window.POBLACION_CONAPO?.anio ?? "") + ")"}
@@ -372,25 +416,21 @@
           <div class="l">Producción entre consumo, antes de exportar. La producción alcanzaría para <b>${fmtP(n.personasProduccion)}</b> de personas
           (población: ${fmtP(n.pobTotal)}); después de exportar alcanza para <b>${fmtP(n.personasTrasExport)}</b>.</div></div>
       </div>
-      ${nota}
-      ${S("precios", Precios.balanceHTML(res), Precios.resumen(res), { abierta: true })}
-      ${window.Graficos?.disponibleMayoreo(res.clave) ? S("mayoreo_diario", Graficos.mayoreoHTML(res.clave), Graficos.mayoreoResumen(res.clave), { abierta: true }) : ""}
-      ${window.Granos?.esGrano(res.clave) && Granos.tieneBalanza(res.clave) ? S("granos_balanza", `<h3>Balanza oficial: oferta y demanda <span class="tag ok">SIAP</span></h3>${Granos.balanzaHTML(res.clave)}`, Granos.resumenBalanza(res.clave), { abierta: true }) : ""}
-      ${window.Granos?.esGrano(res.clave) && Granos.tienePSD(res.clave) ? S("granos_psd", `<h3>México y el mundo, con proyección <span class="tag ok">USDA</span></h3>${Granos.psdHTML(res.clave)}`, Granos.resumenPSD(res.clave)) : ""}
-      ${window.Granos?.esGrano(res.clave) && Granos.tienePrecio(res.clave) ? S("granos_precio", `<h3>Precio internacional contra el nacional <span class="tag ok">Banco Mundial</span></h3>${Granos.precioHTML(res.clave)}`, Granos.resumenPrecio(res.clave)) : ""}
-      ${window.OfertaGlobal && window.GLOBAL?.productos?.[res.clave] ? S("mundo_mx", `<h3>México en la oferta mundial <span class="tag ok">FAOSTAT</span></h3>${OfertaGlobal.marca(res.clave, "mx")}`,
-        "De dónde importa, a dónde vende y qué rutas serían más cortas") : ""}
-      ${window.PronosticoSNIIM && window.PRECIOS_SNIIM?.productos?.[res.clave] ? S("pronostico_mx", `<h3>Pronóstico de 8 semanas en las centrales <span class="tag ok">SNIIM</span></h3>${PronosticoSNIIM.marca(res.clave)}`, AUTO) : ""}
-      ${window.Alerta?.disponible(res.clave) ? S("alerta", `<h3>Siembras y cosechas: alerta de oferta <span class="tag ok">SIAP</span></h3>${Alerta.html(res.clave)}`, Alerta.resumen(res.clave),
-        { abierta: Math.abs(Alerta.calcular(res.clave).s ?? 0) >= 0.15 }) : ""}
-      ${S("estacionalidad", Estacionalidad.balanceHTML(res, escenario()), Estacionalidad.resumen(res))}
-      ${window.Clima?.disponible(res.clave) ? S("clima", `<h3>Helada y lluvia fuerte en los próximos días <span class="tag ok">SMN</span></h3>${Clima.html(res.clave)}`, Clima.resumen(res.clave)) : ""}
-      ${window.Sequia ? S("sequia", Sequia.balanceHTML(res.clave, res.producto.nombre), Sequia.resumen(res.clave)) : ""}
-      ${window.Costos?.disponible(res.clave) ? S("costos", `<h3>Costo de producción contra precio al productor <span class="tag ok">FIRA · SIAP</span></h3>${Costos.html(res.clave)}`, Costos.resumen(res.clave)) : ""}
-      ${window.Siniestros?.disponible(res.clave) ? S("siniestros", `<h3>Pérdidas por siniestro en diez años <span class="tag ok">SIAP</span></h3>${Siniestros.html(res.clave)}`, Siniestros.resumen(res.clave)) : ""}
-      ${window.Historia && res.clave !== "arandano" ? S("historia", `<h3>México en diez años <span class="tag ok">FAOSTAT</span></h3><p class="sub">Cifras de FAOSTAT (hasta 2024) para comparar con otros países: pueden diferir del SIAP y de la estadística de comercio 2025 que usa el resto del panel.${/^maiz_/.test(res.clave) ? " Maíz grano, blanco y amarillo juntos (FAOSTAT no los separa)." : ""}</p>${Historia.marca("pais", /^maiz_/.test(res.clave) ? "maiz" : res.clave, { pais: "484", titulo: "" })}`, AUTO) : ""}
-      ${origen1 ? S("importaciones", `<h3>Origen de las importaciones</h3>${barras(p.origenes)}`, `Primer origen: ${origen1[0]}, ${pctFino(origen1[1])} del volumen importado`) : ""}
-      ${S("entidades", `<h3>Principales entidades productoras</h3>
+      ${nota}`;
+    const detalle = Respuesta.tema("Precios",
+        S("precios", Precios.balanceHTML(res), Precios.resumen(res)),
+        window.Graficos?.disponibleMayoreo(res.clave) ? S("mayoreo_diario", Graficos.mayoreoHTML(res.clave), Graficos.mayoreoResumen(res.clave)) : "",
+        window.PronosticoSNIIM && window.PRECIOS_SNIIM?.productos?.[res.clave] ? S("pronostico_mx", `<h3>Pronóstico de 8 semanas en las centrales <span class="tag ok">SNIIM</span></h3>${PronosticoSNIIM.marca(res.clave)}`, AUTO) : "",
+        window.Granos?.esGrano(res.clave) && Granos.tienePrecio(res.clave) ? S("granos_precio", `<h3>Precio internacional contra el nacional <span class="tag ok">Banco Mundial</span></h3>${Granos.precioHTML(res.clave)}`, Granos.resumenPrecio(res.clave)) : "",
+        window.Costos?.disponible(res.clave) ? S("costos", `<h3>Costo de producción contra precio al productor <span class="tag ok">FIRA · SIAP</span></h3>${Costos.html(res.clave)}`, Costos.resumen(res.clave)) : "") +
+      Respuesta.tema("Lo que viene",
+        window.Alerta?.disponible(res.clave) ? S("alerta", `<h3>Siembras y cosechas: alerta de oferta <span class="tag ok">SIAP</span></h3>${Alerta.html(res.clave)}`, Alerta.resumen(res.clave)) : "",
+        S("estacionalidad", Estacionalidad.balanceHTML(res, escenario()), Estacionalidad.resumen(res)),
+        window.Clima?.disponible(res.clave) ? S("clima", `<h3>Helada y lluvia fuerte en los próximos días <span class="tag ok">SMN</span></h3>${Clima.html(res.clave)}`, Clima.resumen(res.clave)) : "",
+        window.Sequia ? S("sequia", Sequia.balanceHTML(res.clave, res.producto.nombre), Sequia.resumen(res.clave)) : "",
+        window.Siniestros?.disponible(res.clave) ? S("siniestros", `<h3>Pérdidas por siniestro en diez años <span class="tag ok">SIAP</span></h3>${Siniestros.html(res.clave)}`, Siniestros.resumen(res.clave)) : "") +
+      Respuesta.tema("Producción y abasto",
+        S("entidades", `<h3>Principales entidades productoras</h3>
       <table>
         <tr><th>Entidad</th><th class="num">Producción</th><th class="num">Abastece a</th><th class="num">Veces su población</th></tr>
         ${top.map(f => `<tr class="clic" data-id="${f.id}"><td>${f.nombre}${f.estimado ? ' <span class="est">(est.)</span>' : ""}</td>
@@ -399,8 +439,21 @@
       </table>
       <p class="sub" style="margin-top:10px">${n.entidadesAutosuf} de 32 entidades cubren su propia demanda.
       Excedente sin mercado asignado (industria, merma o sub-registro): ${fmtT(n.excedenteSinMercado)}.</p>`,
-        `${top[0].nombre}: ${pct(top[0].prod / (n.produccion || 1))} de la producción · ${n.entidadesAutosuf} de 32 entidades se autoabastecen`, { abierta: true })}
-      ${S("municipios", Municipal.topHTML(res, escenario()), Municipal.topResumen(res, escenario()))}`;
+        `${top[0].nombre}: ${pct(top[0].prod / (n.produccion || 1))} de la producción · ${n.entidadesAutosuf} de 32 entidades se autoabastecen`),
+        S("municipios", Municipal.topHTML(res, escenario()), Municipal.topResumen(res, escenario())),
+        window.Granos?.esGrano(res.clave) && Granos.tieneBalanza(res.clave) ? S("granos_balanza", `<h3>Balanza oficial: oferta y demanda <span class="tag ok">SIAP</span></h3>${Granos.balanzaHTML(res.clave)}`, Granos.resumenBalanza(res.clave)) : "",
+        window.Granos?.esGrano(res.clave) && Granos.tienePSD(res.clave) ? S("granos_psd", `<h3>México y el mundo, con proyección <span class="tag ok">USDA</span></h3>${Granos.psdHTML(res.clave)}`, Granos.resumenPSD(res.clave)) : "",
+        origen1 ? S("importaciones", `<h3>Origen de las importaciones</h3>${barras(p.origenes)}`, `Primer origen: ${origen1[0]}, ${pctFino(origen1[1])} del volumen importado`) : "",
+        window.OfertaGlobal && window.GLOBAL?.productos?.[res.clave] ? S("mundo_mx", `<h3>México en la oferta mundial <span class="tag ok">FAOSTAT</span></h3>${OfertaGlobal.marca(res.clave, "mx")}`,
+        "De dónde importa, a dónde vende y qué rutas serían más cortas") : "",
+        window.Historia && res.clave !== "arandano" ? S("historia", `<h3>México en diez años <span class="tag ok">FAOSTAT</span></h3><p class="sub">Cifras de FAOSTAT (hasta 2024) para comparar con otros países: pueden diferir del SIAP y de la estadística de comercio 2025 que usa el resto del panel.${/^maiz_/.test(res.clave) ? " Maíz grano, blanco y amarillo juntos (FAOSTAT no los separa)." : ""}</p>${Historia.marca("pais", /^maiz_/.test(res.clave) ? "maiz" : res.clave, { pais: "484", titulo: "" })}`, AUTO) : "") +
+      Respuesta.tema("Fuentes y supuestos", S("calculo", calculo, `Consumo usado, fuentes y lo que hace el modelo`));
+    document.getElementById("tab-balance").innerHTML = `
+      <h2>${p.nombre}</h2>
+      ${respuestaProducto(res)}
+      ${window.AlertasPrecio ? AlertasPrecio.productoHTML(res.clave) : ""}
+      ${p.nota ? `<div class="nota">${p.nota}</div>` : ""}
+      ${detalle}`;
     enlazarFilas("#tab-balance");
     document.querySelectorAll('#tab-balance details[data-sec="alerta"] tr.clic[data-id]').forEach(tr => tr.onclick = () => {
       estado.entidad = tr.dataset.id; estado.entidadElegida = true; estado.metricaMx = "oferta"; document.getElementById("metricaMx").value = "oferta"; render();
@@ -416,44 +469,44 @@
   // ---------- Panel: Exportar (comercio exterior de México) ----------
   function renderExportar() {
     if (estado.mercado && window.Mercado) return renderMercado();
-    const n = res.nacional, p = res.producto, k = res.clave;
+    const p = res.producto, k = res.clave;
     const f = res.filas.find(x => x.id === estado.entidad);
     const destino1 = Object.entries(p.destinos ?? {}).sort((a, b) => b[1] - a[1])[0];
     const secUSA = window.PreciosEUA ? PreciosEUA.seccionesExportar(k, PreciosEUA.volumenMexico(k), "Exportación a EE. UU.: por dónde y cuándo cruza") : [];
     const opp = window.Latam ? Latam.oportunidadesMundo(k) : { html: "" };
     const tarifa = escenario().tarifa;
     const cont = document.getElementById("tab-exportar");
+    const estadoTxt = f && !estado.entidadElegida ? `<p class="sub nota-estado">Las cuentas por estado usan <b>${f.nombre}</b>, el que más produce ${p.nombre.toLowerCase()}. Toca tu estado en el mapa para verlas con el tuyo.</p>` : "";
     cont.innerHTML = `
       <h2>Exportar: ${p.nombre}</h2>
+      ${respuestaExportar(k, f, tarifa)}
+      ${estadoTxt}
+      ${Respuesta.tema("Conviene exportar",
+        S("decision", fichaDecision(k, f, tarifa, secUSA), "Neto por canal, acceso, Canadá y mejores meses"),
+        window.PreciosEUA && f?.prod > 0 ? S("neto", PreciosEUA.netoHTML(k, f, p.precioRural, tarifa, res.filas), PreciosEUA.netoResumen(k, f, p.precioRural, tarifa)) : "",
+        window.Planeador?.disponible(k) && f?.prod > 0 ? S("plan", `<h3>Planear la venta de ${f.nombre} <span class="tag ok">USDA · SNIIM · SIAP</span></h3>${window.Paleta.exportarNoComparable[k] ? `<div class="nota">${window.Paleta.exportarNoComparable[k]}</div>` : ""}${Planeador.marca(k, f, tarifa)}`, `Exportar o vender en México, mes a mes, con el volumen que esperas`) : "")}
+      ${Respuesta.tema("Precios en Estados Unidos",
+        window.Graficos?.disponible(k) ? S("frontera_diaria", Graficos.fronteraHTML(k), Graficos.fronteraResumen(k)) : "",
+        window.Graficos?.disponibleEua(k) ? S("mayoreo_eua", Graficos.euaHTML(k), Graficos.euaResumen(k)) : "",
+        window.Graficos?.disponibleConsumidor(k) ? S("consumidor_eua", Graficos.consumidorHTML(k), Graficos.consumidorResumen(k)) : "",
+        window.Graficos?.cadenaHTML(k) ? S("cadena_eua", Graficos.cadenaHTML(k), Graficos.resumenCadena()) : "",
+        window.Graficos?.disponibleOrigen(k) ? S("origen_eua", Graficos.origenHTML(k), Graficos.origenResumen(k)) : "")}
+      ${Respuesta.tema("Estados Unidos: volumen y competencia",
+        secUSA.map(([id, h, r]) => S(id, h, r)).join(""),
+        window.Embarques && !window.Granos?.esGrano(k) ? S("embarques", `<h3>Quién abastece a EE. UU. cada semana <span class="tag ok">USDA</span></h3>${Embarques.marca("oferta", k, "mx")}`, AUTO) : "",
+        window.Embarques && !window.Granos?.esGrano(k) ? S("embarques", `<h3>Quién abastece a EE. UU. cada semana <span class="tag ok">USDA</span></h3>${Embarques.marca("oferta", k, "mx")}`, AUTO) : "")}
+      ${Respuesta.tema("Mercados y requisitos",
+        window.Mercado ? Mercado.selectorHTML() : "",
+        destino1 ? S("destinos", `<h3>Destino de las exportaciones (por volumen)</h3>${barras(p.destinos)}`,
+        `Primer destino: ${destino1[0]}, ${pctFino(destino1[1])} del volumen`) : "",
+        window.Granos?.esGrano(k) && Granos.importacionHTML(k) ? S("granos_import", `<h3>Importación: de dónde llega <span class="tag ok">FAOSTAT · USDA</span></h3>${Granos.importacionHTML(k)}`,
+        Object.entries(p.origenes ?? {}).filter(([o]) => o !== "Otros").slice(0, 2).map(([o, v]) => `${o} ${pctFino(v)}`).join(" · ")) : "",
+        window.Acceso ? S("acceso", Acceso.html(k), Acceso.resumen(k)) : "",
+        opp.html ? S("oportunidades", opp.html, opp.resumen) : "",
+        window.PreciosCanada?.disponible(k) ? S("canada", PreciosCanada.html(k), PreciosCanada.resumen(k)) : "",
+        window.PreciosUE ? S("europa", PreciosUE.html(k), PreciosUE.resumen(k)) : "")}
       <p class="sub">${p.fuenteComercio ? `<span class="tag ok">Comercio: ${p.fuenteComercio}</span>` : `<span class="tag def">Comercio preliminar</span>`}
-        ${p.fracciones ? ` Fracciones arancelarias (SA): ${p.fracciones.join(", ")}` : ""}</p>
-      <div class="kpis">
-        <div class="kpi"><div class="v">${fmtT(p.exportacion)}</div><div class="l">Exportación ${p.fuenteComercio ? "oficial" : "(preliminar)"}${p.valorExportUSD ? ` · ${usd(p.valorExportUSD)}` : ""}</div></div>
-        <div class="kpi"><div class="v">${n.produccion > 0 ? pct(Math.min(1, p.exportacion / n.produccion)) : "—"}</div><div class="l">de la producción nacional se exporta</div></div>
-        ${destino1 ? `<div class="kpi destacado"><div class="v">${pctFino(destino1[1])} va a ${destino1[0]}</div>
-          <div class="l">${p.valorExportUSD && p.exportacion ? `<span>Precio medio de exportación: US$${(p.valorExportUSD / p.exportacion / 1000).toFixed(2)} el kg.</span> ` : ""}<span>Importación: ${fmtT(n.importacionReportada)}${p.valorImportUSD ? ` · ${usd(p.valorImportUSD)}` : ""}.</span></div></div>` : ""}
-      </div>
-      ${fichaDecision(k, f, tarifa, secUSA)}
-      ${window.Mercado ? Mercado.selectorHTML() : ""}
-      ${destino1 ? S("destinos", `<h3>Destino de las exportaciones (por volumen)</h3>${barras(p.destinos)}`,
-        `Primer destino: ${destino1[0]}, ${pctFino(destino1[1])} del volumen`, { abierta: true }) : ""}
-      ${window.Granos?.esGrano(k) && Granos.importacionHTML(k) ? S("granos_import", `<h3>Importación: de dónde llega <span class="tag ok">FAOSTAT · USDA</span></h3>${Granos.importacionHTML(k)}`,
-        Object.entries(p.origenes ?? {}).filter(([o]) => o !== "Otros").slice(0, 2).map(([o, v]) => `${o} ${pctFino(v)}`).join(" · "), { abierta: true }) : ""}
-      ${window.Graficos?.disponible(k) ? S("frontera_diaria", Graficos.fronteraHTML(k), Graficos.fronteraResumen(k), { abierta: true }) : ""}
-      ${window.Graficos?.disponibleOrigen(k) ? S("origen_eua", Graficos.origenHTML(k), Graficos.origenResumen(k)) : ""}
-      ${window.Graficos?.disponibleEua(k) ? S("mayoreo_eua", Graficos.euaHTML(k), Graficos.euaResumen(k), { abierta: true }) : ""}
-      ${window.Graficos?.disponibleConsumidor(k) ? S("consumidor_eua", Graficos.consumidorHTML(k), Graficos.consumidorResumen(k)) : ""}
-      ${window.Graficos?.cadenaHTML(k) ? S("cadena_eua", Graficos.cadenaHTML(k), Graficos.resumenCadena(), { abierta: true }) : ""}
-      ${secUSA.map(([id, h, r]) => S(id, h, r)).join("")}
-      ${window.Embarques && !window.Granos?.esGrano(k) ? S("embarques", `<h3>Quién abastece a EE. UU. cada semana <span class="tag ok">USDA</span></h3>${Embarques.marca("oferta", k, "mx")}`, AUTO) : ""}
-      ${window.Embarques && !window.Granos?.esGrano(k) ? S("pronostico", `<h3>Pronóstico de 8 semanas en EE. UU. <span class="tag ok">USDA</span></h3>${Embarques.marca("pronostico", k, "mx")}`, AUTO) : ""}
-      ${f && !estado.entidadElegida ? `<p class="sub nota-estado">Las secciones por estado muestran <b>${f.nombre}</b>, el que más produce ${p.nombre.toLowerCase()}. Toca tu estado en el mapa para verlas con el tuyo.</p>` : ""}
-      ${window.PreciosEUA && f?.prod > 0 ? S("neto", PreciosEUA.netoHTML(k, f, p.precioRural, tarifa, res.filas), PreciosEUA.netoResumen(k, f, p.precioRural, tarifa)) : ""}
-      ${window.Planeador?.disponible(k) && f?.prod > 0 ? S("plan", `<h3>Planear la venta de ${f.nombre} <span class="tag ok">USDA · SNIIM · SIAP</span></h3>${Planeador.marca(k, f, tarifa)}`, `Exportar o vender en México, mes a mes, con el volumen que esperas`) : ""}
-      ${window.Acceso ? S("acceso", Acceso.html(k), Acceso.resumen(k)) : ""}
-      ${opp.html ? S("oportunidades", opp.html, opp.resumen) : ""}
-      ${window.PreciosCanada?.disponible(k) ? S("canada", PreciosCanada.html(k), PreciosCanada.resumen(k)) : ""}
-      ${window.PreciosUE ? S("europa", PreciosUE.html(k), PreciosUE.resumen(k)) : ""}`;
+        ${p.fracciones ? ` Fracciones arancelarias (SA): ${p.fracciones.join(", ")}` : ""}</p>`;
     cont.querySelectorAll("tr.clic[data-id]").forEach(tr => tr.onclick = () => {
       estado.entidad = tr.dataset.id; estado.entidadElegida = true; estado.municipio = null; render();
     });
@@ -535,6 +588,36 @@
   }
 
   // ---------- Panel: Entidad ----------
+  function detalleEntidad(f, recibe, envia, esc, portafolio) {
+    const k = res.clave, tarifa = escenario().tarifa;
+    const riesgo = [window.Siniestros?.estadoTexto(k, f.id), window.Costos?.estadoTexto(k, f.id), res.regional ? `consume por persona ${pct(f.indiceConsumo)} del promedio nacional (ENIGH)` : ""].filter(Boolean);
+    const neto = window.PreciosEUA && f.prod > 0 ? PreciosEUA.netoResumen(k, f, res.producto.precioRural, tarifa) : "";
+    const seq = window.Sequia && f.prod > 0 ? Sequia.entidadHTML(k, f.id, f.nombre) : "";
+    const rutas = (recibe.length ? `<h4 class="mini">Quién la abastece</h4>${recibe.slice(0, 8).map(fl => barra(fl.origen.nombre, fl.t, f.deficit)).join("")}` : "") +
+      (envia.length ? `<h4 class="mini">A dónde envía su excedente</h4>${envia.slice(0, 8).map(fl => barra(fl.destino.nombre, fl.t, f.envia)).join("")}` : "");
+    const cubre = portafolio.filter(x => x.autosuf >= 1).length;
+    return [
+      rutas ? S("ent_rutas", `<h3>Con qué estados intercambia (modelo)</h3>${rutas}`, "Rutas que calcula el modelo; no son embarques observados") : "",
+      S("ent_precios", preciosEntidad(f), "Consumidor, mayoreo y centrales donde se vende"),
+      neto ? S("ent_neto", `<h3>Si vende a Estados Unidos</h3><p class="sub"><a href="#" data-ir-tab="exportar">Si ${f.nombre} exporta a EE. UU.: ${neto.split(": ")[1]} → Exportar</a></p>`, "Neto por kilo en la frontera") : "",
+      seq ? S("ent_sequia", seq, "Parte de su cosecha en municipios secos") : "",
+      riesgo.length ? S("ent_datos", `<h3>Otros datos del estado</h3><ul class="fuentes">${riesgo.map(x => `<li>${x}</li>`).join("")}</ul>`, "Pérdidas, costo de producción y consumo por persona") : "",
+      S("ent_portafolio", `<h3>Portafolio de ${f.nombre}: ¿de qué se autoabastece?</h3>
+      <table>
+        <tr><th>Producto</th><th class="num">Producción</th><th class="num">Demanda</th><th class="num">Cobertura</th></tr>
+        ${portafolio.map(x => `<tr class="clic" data-prod="${x.k}"><td>${x.nombre}${x.estimado ? ' <span class="est">(est.)</span>' : ""}</td>
+          <td class="num">${fmtT(x.prod)}</td><td class="num">${fmtT(x.demanda)}</td><td class="num">${etiqueta(x.autosuf)}</td></tr>`).join("")}
+      </table>`, `Cubre su consumo en ${cubre} de ${portafolio.length} productos`),
+      S("ent_escenario", `<h3>Simular un cambio en su producción</h3><div class="ctrl">
+        <label>Escenario: variación de producción en <span translate="no">${f.abr}</span> <b id="lblFactor">${pctVar(esc.factorProd[f.id] ?? 1)}</b></label>
+        <input type="range" id="rngFactor" min="0" max="2" step="0.05" value="${esc.factorProd[f.id] ?? 1}">
+        <p class="sub">Simula sequía, helada, plaga (−) o expansión de superficie / tecnificación (+).</p>
+      </div>`, "Sequía, helada, plaga o más superficie")
+    ];
+  }
+  // Precios.entidadHTML trae uno o varios <h3>: aquí van dentro de una sola sección
+  const preciosEntidad = f => { const h = Precios.entidadHTML(res, f.id); return h ? `<h3>Precios en el estado</h3>${h.replace(/<h3>/g, '<h4 class="mini">').replace(/<\/h3>/g, "</h4>")}` : ""; };
+
   function renderEntidad() {
     if (estado.municipio) return renderMunicipio();
     const f = res.filas.find(x => x.id === estado.entidad);
@@ -553,35 +636,8 @@
       <h2>${f.nombre}</h2>
       ${!estado.entidadElegida && !estado.municipio ? `<p class="sub nota-estado">Es el estado que más produce ${res.producto.nombre.toLowerCase()}. Toca otro estado en el mapa para verlo.</p>` : ""}
       <p class="sub">Población ${fmt(f.pob)}${window.POBLACION_CONAPO ? ` (CONAPO ${window.POBLACION_CONAPO.anio})` : ""} · ${res.producto.nombre}${f.estimado ? " · producción estimada (entidad no desglosada)" : ""}</p>
-      <div class="kpis">
-        <div class="kpi"><div class="v">${fmtT(f.prod)}</div><div class="l">Producción${window.Siniestros?.estadoTexto(res.clave, f.id) ? `<br>${Siniestros.estadoTexto(res.clave, f.id)}` : ""}${window.Costos?.estadoTexto(res.clave, f.id) ? `<br>${Costos.estadoTexto(res.clave, f.id)}` : ""}</div></div>
-        <div class="kpi"><div class="v">${fmtT(f.demanda)}</div><div class="l">Demanda propia${res.regional ? `<br>consume por persona ${pct(f.indiceConsumo)} del promedio nacional (ENIGH)` : ""}</div></div>
-        <div class="kpi destacado"><div class="v">${f.autosuf >= 1 ? "Sí se autoabastece" : "No se autoabastece"} · ${etiqueta(f.autosuf)}</div>
-          <div class="l">Su producción alcanza para <b>${fmtP(f.personas)}</b> personas: ${f.autosuf >= 1
-            ? `cubre a su población y a <b>${fmtP(f.personas - f.pob)}</b> mexicanos más (o mercado de exportación).`
-            : `le faltan <b>${fmtT(f.deficit)}</b> para cubrir a su población.`}</div></div>
-        <div class="kpi"><div class="v">${fmtT(f.exporta)}</div><div class="l">Aporte estimado a exportación</div></div>
-        <div class="kpi"><div class="v">${fmtT(f.envia)}</div><div class="l">Envía a otras entidades</div></div>
-      </div>
-      ${recibe.length ? `<h3>Quién la abastece (modelo)</h3>
-        ${recibe.slice(0, 8).map(fl => barra(fl.origen.nombre, fl.t, f.deficit)).join("")}` : ""}
-      ${envia.length ? `<h3>A dónde envía su excedente (modelo)</h3>
-        ${envia.slice(0, 8).map(fl => barra(fl.destino.nombre, fl.t, f.envia)).join("")}` : ""}
-      ${window.Sequia && f.prod > 0 ? Sequia.entidadHTML(res.clave, f.id, f.nombre) : ""}
-      ${window.PreciosEUA && f.prod > 0 && PreciosEUA.netoResumen(res.clave, f, res.producto.precioRural, escenario().tarifa)
-        ? `<p class="sub"><a href="#" data-ir-tab="exportar">Si ${f.nombre} exporta a EE. UU.: ${PreciosEUA.netoResumen(res.clave, f, res.producto.precioRural, escenario().tarifa).split(": ")[1]} → Exportar</a></p>` : ""}
-      ${Precios.entidadHTML(res, f.id)}
-      <div class="ctrl">
-        <label>Escenario: variación de producción en <span translate="no">${f.abr}</span> <b id="lblFactor">${pctVar(esc.factorProd[f.id] ?? 1)}</b></label>
-        <input type="range" id="rngFactor" min="0" max="2" step="0.05" value="${esc.factorProd[f.id] ?? 1}">
-        <p class="sub">Simula sequía, helada, plaga (−) o expansión de superficie / tecnificación (+).</p>
-      </div>
-      <h3>Portafolio de ${f.nombre}: ¿de qué se autoabastece?</h3>
-      <table>
-        <tr><th>Producto</th><th class="num">Producción</th><th class="num">Demanda</th><th class="num">Cobertura</th></tr>
-        ${portafolio.map(x => `<tr class="clic" data-prod="${x.k}"><td>${x.nombre}${x.estimado ? ' <span class="est">(est.)</span>' : ""}</td>
-          <td class="num">${fmtT(x.prod)}</td><td class="num">${fmtT(x.demanda)}</td><td class="num">${etiqueta(x.autosuf)}</td></tr>`).join("")}
-      </table>`;
+      ${respuestaEntidad(f, recibe)}
+      ${Respuesta.tema("Detalle del estado", ...detalleEntidad(f, recibe, envia, esc, portafolio))}`;
 
     document.getElementById("rngFactor").oninput = e => {
       esc.factorProd[f.id] = parseFloat(e.target.value);
@@ -628,7 +684,14 @@
     // Cadena de precio observada: rural (SIAP) + transporte (modelo) + intermediación = mayoreo (SNIIM)
     //                             + margen minorista = precio al consumidor (PROFECO)
     const cons = window.PRECIOS_CONSUMIDOR?.productos?.[res.clave] ?? null;
-    let cadena = "";
+    const noComp = window.Paleta.precioNoComparable[res.clave];
+    let cadena = "", palancas = "";
+    let respuestaSim = Respuesta.bloque({
+      titulo: `La ruta directa ahorraría ${mxn(L_.ahorroKg)} por kilo de ${p.nombre.toLowerCase()}`,
+      sub: "Comparada con pasar por la central de abasto más cercana al destino.",
+      cifras: [[mxn(precioCen), "llegada por central"], [mxn(precioDir), "llegada directa"], [mxnGrande(L_.ahorroTotal), "ahorro al año"]],
+      grafica: Respuesta.barras("Precio de llegada por kilo", [["Por central de abasto", precioCen, mxn(precioCen), "var(--suave)"], ["Directa", precioDir, mxn(precioDir), "var(--productor)"]])
+    });
     if (sniim) {
       const reduccion = (esc.reduccionIntermediacion ?? 0) / 100;
       const redMin = (esc.reduccionMinorista ?? 0) / 100;
@@ -646,6 +709,18 @@
         `<i style="width:${v / finalHoy * 100}%;background:${c}" title="${t}: ${mxn(v)}"></i>`).join("")}</span><span class="x">${mxn(total)}</span></div>`;
       const seg = (r, tr, im, me) => [[r, "#3a8f4a", "Productor (SIAP)"], [tr, "#e9b949", "Transporte y merma (modelo)"],
         [im, "#c0392b", "Acopio, intermediación y margen mayorista"], [me, "#7b4fa0", "Margen minorista"]];
+      const cambio = reduccion > 0 || redMin > 0, directa = esc.ruta === "directo";   // sin mover los controles solo cambia la ruta
+      respuestaSim = Respuesta.bloque({
+        titulo: noComp ? `Prueba cambios en la cadena de ${p.nombre.toLowerCase()}`
+          : cambio ? `Con tu escenario, el kilo de ${p.nombre.toLowerCase()} ${ahorroKg > 0 ? "bajaría" : "subiría"} de ${mxn(finalHoy)} a ${mxn(nuevo)}`
+          : `De ${mxn(finalHoy)} que cuesta el kilo de ${p.nombre.toLowerCase()}, ${mxn(p.precioRural)} llegan al productor`,
+        sub: cambio ? (cons ? "Precio al consumidor; el productor mantiene el suyo." : "Precio de mayoreo; el productor mantiene el suyo.") : "Mueve los controles para ver cuánto podría bajar el precio con menos intermediarios.",
+        cifras: [[mxn(p.precioRural), "al productor"], [mxn(finalHoy), cons ? "al consumidor hoy" : "al mayoreo hoy"], [mxn(nuevo), cambio || !directa ? "en tu escenario" : "con ruta directa"]],
+        grafica: Respuesta.barras("Precio por kilo", [["Al productor", p.precioRural, mxn(p.precioRural), "var(--productor)"], ["Hoy", finalHoy, mxn(finalHoy), "var(--suave)"], [cambio || !directa ? "En tu escenario" : "Con ruta directa", nuevo, mxn(nuevo), "var(--c-exc)"]]),
+        notas: [noComp ? `Esta cadena compara precios de productos distintos: ${noComp}` : ""]
+      });
+      palancas = `${ctrl("sInterm", "Reducción de la intermediación mayorista (compra directa, centros de acopio, cooperativas)", 0, 80, 5, esc.reduccionIntermediacion ?? 0, v => v + "%")}
+        ${cons ? ctrl("sMinor", "Reducción del margen minorista (mercados sobre ruedas, venta directa, canales cortos)", 0, 80, 5, esc.reduccionMinorista ?? 0, v => v + "%") : ""}`;
       cadena = `
         <h3>Cadena de precio: productor → ${cons ? "consumidor" : "central de abasto"}</h3>
         ${barra("Hoy (observado)", seg(p.precioRural, transpActual, intermediacion, menudeo), finalHoy)}
@@ -657,8 +732,6 @@
         ${window.Paleta.precioNoComparable[res.clave] ? `<div class="nota">Esta cadena compara precios de productos distintos: ${window.Paleta.precioNoComparable[res.clave]}</div>` : ""}
         ${cons && !window.Paleta.precioNoComparable[res.clave] ? `<p class="sub">De cada $100 que paga el consumidor, el productor recibe <b>$${(p.precioRural / finalHoy * 100).toFixed(0)}</b>.
           Mayoreo SNIIM ${mxn(sniim.precio)} · consumidor PROFECO ${mxn(cons.precio)} (mediana ${window.PRECIOS_CONSUMIDOR.anio}).</p>` : ""}
-        ${ctrl("sInterm", "Reducción de la intermediación mayorista (compra directa, centros de acopio, cooperativas)", 0, 80, 5, esc.reduccionIntermediacion ?? 0, v => v + "%")}
-        ${cons ? ctrl("sMinor", "Reducción del margen minorista (mercados sobre ruedas, venta directa, canales cortos)", 0, 80, 5, esc.reduccionMinorista ?? 0, v => v + "%") : ""}
         <div class="nota">Con ${esc.ruta === "directo" ? "ruta directa región → región, " : ""}${pct(reduccion)} menos intermediación mayorista${cons ? ` y ${pct(redMin)} menos margen minorista` : ""},
           el precio ${cons ? "al consumidor" : "de mayoreo"} pasaría de <b>${mxn(finalHoy)}</b> a <b>${mxn(nuevo)}/kg</b>:
           ahorro de <b>${mxn(ahorroKg)}/kg</b> (${pct(ahorroKg / finalHoy)}), ≈ <b>${mxnGrande(Math.max(0, ahorroAnual))}</b> al año
@@ -666,9 +739,11 @@
     }
 
     document.getElementById("tab-simulador").innerHTML = `
-      <h2>Simulador de abasto y logística</h2>
-      <p class="sub">${p.nombre}: modifica supuestos y compara la ruta vía centrales de abasto contra una distribución directa región-región.</p>
-      <h3>Oferta y demanda</h3>
+      <h2>Simulador: ${p.nombre}</h2>
+      ${respuestaSim}
+      ${palancas}
+      ${Respuesta.tema("Cambiar supuestos",
+        S("sim_oferta", `<h3>Oferta y demanda</h3>
       ${p.consumoOficial ? `<div class="ctrl"><label>Base de consumo</label>
         <select id="sBase"><option value="oficial" ${res.base === "oficial" ? "selected" : ""}>Oficial: Panorama SIAP ${window.CONSUMO_OFICIAL.publicacion} (${p.consumoPC} kg, datos ${window.CONSUMO_OFICIAL.anioDatos})</option>
         <option value="aparente" ${res.base === "aparente" ? "selected" : ""}>Aparente ${window.POBLACION_CONAPO?.anio ?? ""}: producción − exportación + importación (${res.pcAparente.toFixed(1)} kg)</option></select></div>` : ""}
@@ -677,16 +752,17 @@
         <option value="no" ${res.regional ? "" : "selected"}>Igual en todo el país</option></select></div>` : ""}
       ${ctrl("sConsumo", "Consumo per cápita (kg/año)", 0.5, Math.ceil(Math.max(p.consumoPC, res.pc) * 2.5), 0.1, res.pc.toFixed(1), v => (+v).toFixed(1))}
       ${ctrl("sProdNac", "Producción nacional (variación)", 0.5, 1.5, 0.05, esc.factorProdNacional, pctVar)}
-      ${ctrl("sExport", "Exportaciones (variación)", 0, 2, 0.05, esc.factorExport, pctVar)}
-      <h3>Costos logísticos</h3>
+      ${ctrl("sExport", "Exportaciones (variación)", 0, 2, 0.05, esc.factorExport, pctVar)}`, "Consumo, producción y exportación"),
+        S("sim_costos", `<h3>Costos logísticos</h3>
       ${ctrl("sTarifa", "Flete (MXN por tonelada-km)", 0.8, 5, 0.1, esc.tarifa, v => "$" + (+v).toFixed(2))}
       ${ctrl("sMerma", "Merma por cada 1,000 km (%)", 0, 15, 0.5, esc.mermaPor1000, v => (+v).toFixed(1) + "%")}
       ${sniim ? "" : ctrl("sMargen", "Sobreprecio por intermediación en central (% del precio rural)", 0, 80, 5, esc.margenCentral, v => v + "%")}
       <div class="ctrl"><label>Ruta mostrada en el mapa</label>
         <select id="sRuta"><option value="directo" ${esc.ruta === "directo" ? "selected" : ""}>Directa región → región</option>
-        <option value="centrales" ${esc.ruta === "centrales" ? "selected" : ""}>Vía central de abasto más cercana al destino</option></select></div>
-      ${cadena}
-      <h3>Logística (${fmtT(L_.toneladasMovidas)} movidas entre entidades e importación)</h3>
+        <option value="centrales" ${esc.ruta === "centrales" ? "selected" : ""}>Vía central de abasto más cercana al destino</option></select></div>`, "Flete, merma y ruta"))}
+      ${Respuesta.tema("Resultados en detalle",
+        cadena ? S("sim_cadena", cadena, "Cuánto se queda en cada paso") : "",
+        S("sim_logistica", `<h3>Logística (${fmtT(L_.toneladasMovidas)} movidas entre entidades e importación)</h3>
       <div class="comparativo">
         <div class="kpi"><h4>Vía centrales de abasto</h4>
           <div><span>Distancia media</span><b>${fmt(L_.centrales.km)} km</b></div>
@@ -704,7 +780,7 @@
       ${sniim ? `<p class="sub">Solo transporte: la ruta directa ahorra ${mxn(L_.centrales.transporteKg - L_.directo.transporteKg)}/kg
         frente a pasar por la central más cercana al destino. El componente mayor del precio suele ser la intermediación (arriba).</p>`
       : `<div class="nota">Ahorro potencial: <b>${mxn(L_.ahorroKg)} por kg</b> (${pct(L_.ahorroKg / precioCen)} del precio de llegada) ·
-        <b>${mxnGrande(L_.ahorroTotal)}</b> al año en ${p.nombre.toLowerCase()} movido internamente.</div>`}
+        <b>${mxnGrande(L_.ahorroTotal)}</b> al año en ${p.nombre.toLowerCase()} movido internamente.</div>`}`, "Distancia, flete y merma por ruta"))}
       <button class="btn" id="sReset">Restablecer escenario</button>
       <p class="sub" style="margin-top:12px">Modelo simplificado: asignación de costo mínimo por distancia (no considera estacionalidad,
       capacidad de carreteras, cadena de frío ni contratos existentes). Sirve para comparar escenarios, no como pronóstico.</p>`;
@@ -910,10 +986,6 @@
   function renderResumen() {
     const cont = document.getElementById("tab-resumen");
     cont.innerHTML = Resumen.panelHTML(indicadores, ordenResumen);
-    // La alerta de oferta va justo debajo de las cifras principales, antes de la tabla larga
-    if (window.Alerta) (cont.querySelector(".cifras-resumen") ?? cont.lastElementChild)?.insertAdjacentHTML("afterend", Alerta.tableroHTML());
-    // Movimientos de precio y embarques de la semana (data/alertas_precio.js), arriba de la alerta de oferta
-    if (window.AlertasPrecio) (cont.querySelector(".cifras-resumen") ?? cont.lastElementChild)?.insertAdjacentHTML("afterend", AlertasPrecio.tableroHTML());
     cont.querySelectorAll(".fila-alerta[data-prod]").forEach(b => b.onclick = () => seleccionarProducto(b.dataset.prod, true));
     cont.querySelectorAll(".chip-alerta[data-prod]").forEach(b => b.onclick = () => {
       estado.metricaMx = "oferta"; document.getElementById("metricaMx").value = "oferta"; seleccionarProducto(b.dataset.prod, true);
