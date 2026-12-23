@@ -43,18 +43,18 @@
       .filter(e => e.peso > 0).sort((a, b) => b.peso - a.peso);
     return { k, p, s, nivel: nivel(s), estados };
   }
-  // Color por estado para el mapa: más oferta por venir → naranja; menos → lima (mide oferta: en la prueba 2019–2026, scripts/backtest_alerta.py, no anticipó precios)
+  // Color por estado para el mapa: más oferta por venir → azul (sobra); menos → naranja (falta), como en autosuficiencia (mide oferta: en la prueba 2019–2026, scripts/backtest_alerta.py, no anticipó precios)
   function colorEstado(k, id) {
     const p = A()?.productos?.[k], reg = p?.estados?.[id];
     const t = window.Paleta.tokens();
     if (!reg) return null;
     const s = senal(reg, p.perenne, MIN_HA_ESTADO, 1000);
     if (s == null) return t.sin;
-    return s >= 0.15 ? t.def : s >= 0.05 ? t.med : s > -0.05 ? t.neutro : s > -0.15 ? t.auto : t.exc;
+    return s >= 0.15 ? t.gran : s >= 0.05 ? t.exc : s > -0.05 ? t.neutro : s > -0.15 ? t.med : t.def;
   }
   const leyendaHTML = k => `<h4>Oferta por venir vs. ${A().anio - 2}–${A().anio - 1}: ${window.PRODUCTOS?.[k]?.nombre ?? k}</h4>` +
     [["+15% o más (mucha más oferta)", 0.2], ["+5% a +15%", 0.1], ["Similar (±5%)", 0], ["−5% a −15%", -0.1], ["−15% o menos (mucha menos oferta)", -0.2], ["Sin señal", null]]
-      .map(([t, s]) => { const T = window.Paleta.tokens(); const c = s == null ? T.sin : s >= 0.15 ? T.def : s >= 0.05 ? T.med : s > -0.05 ? T.neutro : s > -0.15 ? T.auto : T.exc;
+      .map(([t, s]) => { const T = window.Paleta.tokens(); const c = s == null ? T.sin : s >= 0.15 ? T.gran : s >= 0.05 ? T.exc : s > -0.05 ? T.neutro : s > -0.15 ? T.med : T.def;
         return `<div class="fila"><span class="sw" style="background:${c}"></span>${t}</div>`; }).join("") +
     `<div class="fila pie">SIAP, avance al ${A().corte}</div>`;
 

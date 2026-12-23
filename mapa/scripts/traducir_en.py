@@ -2120,5 +2120,23 @@ def main():
     print("OK: %d plantillas traducidas; orden de @/# verificado -> %s" % (len(salida), SALIDA))
 
 
+# Fase 1 del rediseño (23 dic 2026): rutas estimadas, escala naranja–gris–azul y aviso de precio en la frontera
+EXTRA.update({
+    "Autosuficiencia municipal: @": "Municipal self-sufficiency: @", "Producción municipal: @": "Municipal production: @",
+    "Rendimiento vs. promedio nacional: @": "Yield vs. national average: @",
+    "> #% del promedio": "> #% of average", "Promedio nacional: # t/ha": "National average: # t/ha",
+    "Rutas estimadas": "Estimated routes", "Faltante estimado": "Estimated shortfall",
+    "Rutas entre estados que calcula el modelo; no son embarques observados": "Routes between states calculated by the model; not observed shipments",
+    "Demanda que el modelo no alcanza a cubrir con producción nacional; no es la importación oficial": "Demand the model cannot cover with domestic production; not official imports",
+    "Ruta estimada por el modelo": "Route estimated by the model", "Faltante estimado por el modelo": "Shortfall estimated by the model",
+    "Faltante estimado, no es importación oficial": "Estimated shortfall, not official imports",
+    "Importación: reparto por región estimado": "Imports: split by region is estimated",
+    "El color de cada estado dice si su producción alcanza para su población (@: le falta; gris: le alcanza; azul: le sobra). Activa": "Each state's color shows whether its production is enough for its population (@: short; gray: enough; blue: surplus). Turn on",
+    "El USDA sí publica el precio diario de @ en la frontera (gráfica más abajo). Falta su promedio anual por cruce, así que el neto de exportar no se calcula.": "USDA does publish the daily border price for @ (chart below). Its annual average by crossing is missing, so the export net is not calculated.",
+    "El USDA sí publica el precio diario de @ en la frontera, pero falta su promedio anual por cruce para calcular el neto de exportar: la tabla solo compara centrales de abasto. Que no aparezca exportar no significa que no convenga.": "USDA does publish the daily border price for @, but its annual average by crossing, needed for the export net, is missing: the table only compares Mexican wholesale markets. Exporting not being listed does not mean it is not worthwhile.",
+})
+EXTRA.update(variantes({"Importación oficial: {t}": "Official imports: {t}"}))
+
+
 if __name__ == "__main__":
     main()

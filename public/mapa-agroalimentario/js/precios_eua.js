@@ -403,7 +403,7 @@
     ["cruces", volumenHTML(volumen, tituloVolumen, k), volumenResumen(volumen)]
   ];
 
-  // Precio relativo a la mediana nacional: barato (lima) → caro (naranja)
+  // Precio relativo a la mediana nacional: barato (azul) → caro (naranja)
   const colorRel = r => { const t = window.Paleta.tokens(); return r < 0.9 ? t.exc : r <= 1.1 ? t.neutro : t.def; };
 
   function crearCapa(mapa) {

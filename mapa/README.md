@@ -306,7 +306,8 @@ diarias de `data/frontera_diaria.js` (USDA) y `data/mayoreo_diario.js` (SNIIM).
   "sin relación clara", >−0.5 "tienden a ir en sentido contrario"; con menos de 8 periodos o 5 movimientos, "pocos datos".
   Frases "cuando bajó/subió A…" y tabla 3×3 con conteos y porcentaje por fila. Enlace: `an=cuadrantes~<fuente>~<i>~<j>.…`
   (i, j = posición del par en la lista).
-- **Siguiente vista:** Mapa de calor (pestaña marcada "pronto"). Textos aún sin traducción al inglés.
+- **Vista Mapa de calor:** todos los productos contra todos: qué tan seguido se mueven juntos sus precios semana a semana;
+  clic en una celda (o en un hallazgo) abre Cuadrantes con ese par.
 
 ### Hortalizas añadidas al catálogo (noviembre 2026)
 

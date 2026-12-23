@@ -19,7 +19,7 @@
     const d = H()?.productos?.[k]?.[id];
     if (!d) return "";
     const anios = H().anios;
-    const series = [["Producción", d[0], "var(--productor)"], ["Exportación", d[1], "var(--c-importa)"], ["Importación", d[2], "var(--c-neutro)"]]
+    const series = [["Producción", d[0], "var(--productor)"], ["Exportación", d[1], "var(--c-importa)"], ["Importación", d[2], "var(--minorista)"]]
       .filter(s => s[1].some(v => v > 0));
     const max = Math.max(...series.flatMap(s => s[1]), 1) * 1.08;
     const W = 300, Hh = 110, x = i => 26 + i * (W - 34) / (anios.length - 1), y = v => Hh - 16 - v / max * (Hh - 24);

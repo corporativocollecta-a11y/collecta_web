@@ -105,8 +105,8 @@
           <option value="auto">Autosuficiencia</option>
           <option value="oferta">Oferta por venir (SIAP)</option>
         </select>
-        <label class="interruptor"><input type="checkbox" id="verFlujos" checked><span></span>Flujos</label>
-        <label class="interruptor"><input type="checkbox" id="verImport" checked><span></span>Importación</label>
+        <label class="interruptor" title="Rutas entre estados que calcula el modelo; no son embarques observados"><input type="checkbox" id="verFlujos"><span></span>Rutas estimadas</label>
+        <label class="interruptor" title="Demanda que el modelo no alcanza a cubrir con producción nacional; no es la importación oficial"><input type="checkbox" id="verImport"><span></span>Faltante estimado</label>
         <label class="interruptor" title="Rutas estado de origen → central de abasto reportadas por el SNIIM"><input type="checkbox" id="verRed"><span></span>Red SNIIM</label>
       </div>
       <div id="ctrlMunicipal" class="grupo-capas" hidden>
@@ -148,7 +148,7 @@
     <aside class="panel" aria-label="Análisis">
       <button class="asa" id="asaHoja" type="button" aria-label="Expandir o contraer el análisis"><i></i></button>
       <div class="tabs" role="tablist">
-        <button class="tab activo" data-tab="resumen" role="tab">Resumen</button>
+        <button class="tab activo" data-tab="resumen" role="tab" aria-selected="true">Resumen</button>
         <button class="tab" data-tab="balance" role="tab">Producto</button>
         <button class="tab" data-tab="exportar" role="tab">Exportar</button>
         <button class="tab" data-tab="entidad" role="tab">Entidad</button>
@@ -175,7 +175,7 @@
       <h2 id="guiaTitulo">Cómo leer este mapa</h2>
       <ol>
         <li><b>Elige un producto</b> en la lista de la izquierda. Puedes buscarlo o filtrar frutas, hortalizas y granos.</li>
-        <li><b>Lee el mapa.</b> El color de cada estado dice si su producción alcanza para su población (naranja: le falta; verde: le sobra). Activa <i>Volumen</i> para ver cuánto produce, o cambia a <i>Municipios</i> para ver 2,475 municipios.</li>
+        <li><b>Lee el mapa.</b> El color de cada estado dice si su producción alcanza para su población (naranja: le falta; gris: le alcanza; azul: le sobra). Activa <i>Volumen</i> para ver cuánto produce, o cambia a <i>Municipios</i> para ver 2,475 municipios.</li>
         <li><b>Haz clic en un estado o municipio</b> para ver quién lo abastece, a dónde envía su excedente y qué produce.</li>
         <li><b>Usa el Simulador</b> para probar sequías, rutas directas o menos intermediación, y ver el efecto en el precio.</li>
       </ol>

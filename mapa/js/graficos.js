@@ -79,7 +79,7 @@
     { D: "vs previous day", S: "average vs previous week", M: "average vs previous month" })[op.tf];
   // Tamaños del gráfico (unidades del viewBox del SVG, que se escala al ancho disponible)
   const TAM = {
-    panel: { W: 340, AX: 38, PH: 200, VH: 50, GAP: 10, fs: 9.5, nodo: 2.6, cursor: 4, etiquetas: "clave", nodos: "mes" },
+    panel: { W: 340, AX: 44, PH: 200, VH: 54, GAP: 10, fs: 12, nodo: 2.6, cursor: 4, etiquetas: "clave", nodos: "mes" },
     grande: { W: 1120, AX: 58, PH: 400, VH: 92, GAP: 14, fs: 11, nodo: 3.4, cursor: 5.5, etiquetas: "mes", nodos: "semana" }
   };
   const op = { tf: "S", rango: false, ma: true, kg: false, variedad: {}, cruce: {}, origen: {} };   // se recuerda entre productos y repintados

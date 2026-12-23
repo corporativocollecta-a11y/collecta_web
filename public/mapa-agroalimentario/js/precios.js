@@ -20,11 +20,8 @@
     : o === "09" ? "CDMX (reenvío CEDA)" : (estadoPorId(o)?.nombre ?? o);
 
   function colorRel(r) { // precio de la central / promedio nacional
-    if (r < 0.85) return "#1e7a45";
-    if (r < 0.95) return "#74b86f";
-    if (r <= 1.05) return "#e9d98a";
-    if (r <= 1.15) return "#f0a35e";
-    return "#c0392b";
+    const t = window.Paleta.tokens();   // barato (azul) → caro (naranja)
+    return r < 0.85 ? t.gran : r < 0.95 ? t.exc : r <= 1.05 ? t.neutro : r <= 1.15 ? t.med : t.def;
   }
 
   function crearCapa(mapa) {

@@ -73,7 +73,8 @@
         <td class="num">${millones(vol * 1000 * neto)}</td></tr>`;
     }).join("");
     if (!filas) return '<p class="sub">No hay precios de frontera ni de centrales de abasto para este producto en los meses de cosecha del estado.</p>';
-    const sinExp = !hayExp ? `<div class="nota">El USDA no publica un precio en la frontera para ${window.PRODUCTOS?.[k]?.nombre?.toLowerCase() ?? "este producto"} con el que calcular el neto de exportar: la tabla solo compara centrales de abasto. Que no aparezca exportar no significa que no convenga.</div>` : "";
+    const sinExp = !hayExp ? `<div class="nota">${window.FRONTERA_DIARIA?.productos?.[k] ? `El USDA sí publica el precio diario de ${window.PRODUCTOS?.[k]?.nombre?.toLowerCase() ?? "este producto"} en la frontera, pero falta su promedio anual por cruce para calcular el neto de exportar: la tabla solo compara centrales de abasto. Que no aparezca exportar no significa que no convenga.`
+      : `El USDA no publica un precio en la frontera para ${window.PRODUCTOS?.[k]?.nombre?.toLowerCase() ?? "este producto"} con el que calcular el neto de exportar: la tabla solo compara centrales de abasto. Que no aparezca exportar no significa que no convenga.`}</div>` : "";
     const ganancia = hayNac ? total - soloNac : null;
     return `
       <div class="kpis">

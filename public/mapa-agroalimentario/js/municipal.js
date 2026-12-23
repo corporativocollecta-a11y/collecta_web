@@ -12,10 +12,12 @@
 
   const ESCALA_T = [[0, "#f3f1ea", "Sin producción"], [1, "#e1eedb", "< 1 mil t"], [1000, "#b5d9a6", "1–10 mil t"],
     [10000, "#74b86f", "10–50 mil t"], [50000, "#3a8f4a", "50–200 mil t"], [200000, "#145a32", "> 200 mil t"]];
-  const ESCALA_REND = [[0, "#f3f1ea", "Sin producción"], [0.001, "#c0392b", "< 50% del promedio"], [0.5, "#f0a35e", "50–90%"],
-    [0.9, "#e9e4a6", "90–110%"], [1.1, "#74b86f", "110–150%"], [1.5, "#145a32", "> 150% del promedio"]];
-  const ESCALA_AUTO = [[0, "#f3f1ea", "Sin producción"], [0.001, "#c0392b", "< 50% de su demanda"], [0.5, "#f0a35e", "50–99%"],
-    [1, "#a8d5a2", "Autosuficiente (1–2×)"], [2, "#3fa05f", "Excedentario (2–10×)"], [10, "#145a32", "Gran abastecedor (>10×)"]];
+  // Misma escala naranja–gris–azul que los estados; se leen los tokens al dibujar porque cambian con el tema
+  const T = () => window.Paleta.tokens();
+  const escalaRend = () => { const t = T(); return [[0, t.sin, "Sin producción"], [0.001, t.def, "< 50% del promedio"], [0.5, t.med, "50–90%"],
+    [0.9, t.neutro, "90–110%"], [1.1, t.exc, "110–150%"], [1.5, t.gran, "> 150% del promedio"]]; };
+  const escalaAuto = () => { const t = T(); return [[0, t.sin, "Sin producción"], [0.001, t.def, "< 50% de su demanda"], [0.5, t.med, "50–99%"],
+    [1, t.auto, "Autosuficiente (1–2×)"], [2, t.exc, "Excedentario (2–10×)"], [10, t.gran, "Gran abastecedor (>10×)"]]; };
   const color = (escala, v) => { let c = escala[0][1]; for (const [min, col] of escala) if (v >= min) c = col; return c; };
 
   const nombreEstado = id => (window.ESTADOS.find(e => e.id === id) || {}).nombre || id;
@@ -82,13 +84,14 @@
       return f ? f.t : 0;
     }
     function escala() {
-      return { rendimiento: ESCALA_REND, autosuficiencia: ESCALA_AUTO, sequia: window.Sequia?.ESCALA }[ctx.metrica()] ?? ESCALA_T;
+      const m = ctx.metrica();
+      return m === "rendimiento" ? escalaRend() : m === "autosuficiencia" ? escalaAuto() : (m === "sequia" && window.Sequia?.ESCALA) || ESCALA_T;
     }
     function estilo(feature) {
       const sel = feature.properties.c === ctx.seleccionado();
       return {
         renderer, fillColor: color(escala(), valor(feature)),
-        fillOpacity: ctx.metrica() === "sequia" ? (d.filas[feature.properties.c] ? 0.9 : 0.4) : valor(feature) > 0 ? 0.85 : 0.35,
+        fillOpacity: ctx.metrica() === "sequia" ? (d.filas[feature.properties.c] ? 0.9 : 0.4) : valor(feature) > 0 ? 0.92 : ctx.metrica() === "produccion" ? 0.35 : 0.8,
         color: sel ? "#111" : "#ffffff", weight: sel ? 2.5 : 0.3, opacity: sel ? 1 : 0.7
       };
     }
@@ -124,10 +127,10 @@
     function leyenda() {
       const titulo = { produccion: "Producción municipal", rendimiento: "Rendimiento vs. promedio nacional",
         autosuficiencia: "Autosuficiencia municipal", sequia: `Sequía al ${window.Sequia?.fecha() ?? ""} (CONAGUA); resaltados los municipios productores de` }[ctx.metrica()];
-      const extra = ctx.metrica() === "rendimiento" ? `<div class="fila" style="margin-top:6px;color:#5f6b64">Promedio nacional: ${d.rendNacional.toFixed(1)} t/ha</div>` : "";
+      const extra = ctx.metrica() === "rendimiento" ? `<div class="fila" style="margin-top:6px;color:var(--tenue)">Promedio nacional: ${d.rendNacional.toFixed(1)} t/ha</div>` : "";
       document.getElementById("leyenda").innerHTML = `<h4>${titulo}: ${ctx.nombreProducto()}</h4>` +
         escala().map(([, c, t]) => `<div class="fila"><span class="sw" style="background:${c};border-radius:2px"></span>${t}</div>`).join("") + extra +
-        `<div class="fila" style="margin-top:6px;color:#5f6b64">SIAP ${window.PRODUCCION_MUNICIPAL?.anio ?? ""} · límites CONABIO/INEGI</div>`;
+        `<div class="fila" style="margin-top:6px;color:var(--tenue)">SIAP ${window.PRODUCCION_MUNICIPAL?.anio ?? ""} · límites CONABIO/INEGI</div>`;
     }
 
     function enfocar(cve) {

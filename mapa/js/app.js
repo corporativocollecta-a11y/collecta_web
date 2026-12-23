@@ -118,13 +118,21 @@
   const capaTerritorios = L.layerGroup().addTo(mapa);
   const verVolumen = () => document.getElementById("verVolumen").checked;
 
+  // Las rutas las calcula el modelo: la leyenda lo dice y da la importación oficial para que no se confundan
+  function leyendaRutas() {
+    const rutas = document.getElementById("verFlujos").checked, falta = document.getElementById("verImport").checked;
+    const fila = (c, t) => `<div class="fila"><span class="sw linea" style="--c:${c}"></span><span>${t}</span></div>`;
+    return (rutas ? fila(res.producto.color, "Ruta estimada por el modelo") : "") +
+      (falta ? fila(Paleta.tokens().sel, "Faltante estimado por el modelo") +
+        `<div class="fila pie">Importación oficial: ${fmtT(res.nacional.importacionReportada ?? 0)}</div>` : "");
+  }
   function dibujarLeyenda() {
     const rangos = [["Sin producción relevante", 0], ["< 50% de su demanda", 0.3], ["50–99%", 0.7],
       ["Autosuficiente (1–2×)", 1.5], ["Excedentario (2–10×)", 5], ["Gran abastecedor (>10×)", 20]];
     document.getElementById("leyenda").innerHTML =
       `<h4>Autosuficiencia: ${res.producto.nombre}</h4>` +
       rangos.map(([t, v]) => `<div class="fila"><span class="sw" style="background:${colorAutosuf(v)}"></span>${t}</div>`).join("") +
-      `<div class="fila pie">${verVolumen() ? "Círculo = volumen producido · " : ""}SIAP ${window.PRODUCCION_SIAP?.anio ?? ""}</div>` +
+      `<div class="fila pie">${verVolumen() ? "Círculo = volumen producido · " : ""}SIAP ${window.PRODUCCION_SIAP?.anio ?? ""}</div>` + leyendaRutas() +
       (document.getElementById("verRed").checked && Precios.disponible(res.clave) ? capaPrecios.leyendaHTML() : "");
   }
 
@@ -170,6 +178,7 @@
         verVolumen());
       capaSub.mostrar();
       document.getElementById("leyenda").innerHTML = Subnacional.leyendaHTML(estado.metricaSub, Subnacional.nombre(estado.producto), verVolumen()) +
+        (document.getElementById("verImportSub").checked && R.imp > 0 && R.C?.origenes?.length ? `<div class="fila"><span class="sw linea" style="--c:${Paleta.tokens().importa}"></span><span>Importación: reparto por región estimado</span></div>` : "") +
         (verPreciosEUA() ? capaEUA.leyendaHTML() : "") + (verEmbarques() ? capaEmb.leyendaHTML() : "");
       if (verEmbarques()) { capaEmb.dibujar(estado.producto); capaEmb.mostrar(); } else capaEmb?.ocultar();
       if (verPreciosEUA()) { capaEUA.dibujar(estado.producto); capaEUA.mostrar(); } else capaEUA?.ocultar();
@@ -227,18 +236,18 @@
       tooltip: id => tip(porId[id]), clic: clicEntidad
     });
 
-    if (verFlujos) {
+    if (verFlujos || verImport) {
       // Solo las 20 rutas principales: trazo fino animado sobre un halo tenue
-      const lista = res.flujos.filter(fl => verImport || !fl.importado).sort((a, b) => b.t - a.t).slice(0, 20);
+      const lista = res.flujos.filter(fl => fl.importado ? verImport : verFlujos).sort((a, b) => b.t - a.t).slice(0, 20);
       const maxT = Math.max(...lista.map(f => f.t), 1);
       const origenes = new Map();
       lista.forEach(fl => {
         const pts = viaCentral && !fl.importado
           ? [[fl.origen.lat, fl.origen.lon], [fl.central.lat, fl.central.lon], [fl.destino.lat, fl.destino.lon]]
           : arcoMX([fl.origen.lat, fl.origen.lon], [fl.destino.lat, fl.destino.lon]);
-        const c = fl.importado ? T.importa : res.producto.color;
+        const c = fl.importado ? T.sel : res.producto.color;
         Paleta.ruta(capaFlujos, pts, c, 0.8 + 3 * Math.sqrt(fl.t / maxT),
-          `${fl.origen.nombre} → ${fl.destino.nombre}<br><b>${fmtT(fl.t)}</b> (${fmt(fl.kmDirecto)} km)${fl.importado ? "<br>Importación" : ""}`);
+          `${fl.origen.nombre} → ${fl.destino.nombre}<br><b>${fmtT(fl.t)}</b> (${fmt(fl.kmDirecto)} km)<br>${fl.importado ? "Faltante estimado, no es importación oficial" : "Ruta estimada por el modelo"}`);
         origenes.set(fl.origen.nombre, [fl.origen.lat, fl.origen.lon, c]);
       });
       origenes.forEach(([la, lo, c]) => Paleta.origen(capaFlujos, la, lo, "", c));
@@ -253,7 +262,7 @@
       }).bindTooltip(tip(f)).on("click", () => clicEntidad(f.id)).addTo(capaBurbujas);
     });
     dibujarLeyenda();
-    if (porOferta) document.getElementById("leyenda").innerHTML = Alerta.leyendaHTML(res.clave);
+    if (porOferta) document.getElementById("leyenda").innerHTML = Alerta.leyendaHTML(res.clave) + leyendaRutas();
   }
 
   // ---------- Secciones plegables y utilidades de los paneles ----------
@@ -315,7 +324,8 @@
         ${nac ? `<div class="kpi${gana === "nac" ? " destacado" : ""}"><div class="v">${mxn2(nac.n)}/kg</div><div class="l">vendiendo en el mercado nacional: típico de ${nac.centrales} centrales de abasto (mayoreo menos 25% de margen del mayorista y el flete); hasta ${mxn2(nac.mejor.n)} en <span translate="no">${nac.mejor.central}</span></div></div>` : ""}
       </div>
       ${window.PreciosCanada?.lineaFicha(k) ? `<p class="sub">${PreciosCanada.lineaFicha(k)}</p>` : ""}
-      ${!exp && nac ? `<p class="sub">El USDA no publica un precio en la frontera para ${res.producto.nombre.toLowerCase()}: no se puede calcular el neto de exportar.</p>` : ""}
+      ${!exp && nac ? `<p class="sub">${window.FRONTERA_DIARIA?.productos?.[k] ? `El USDA sí publica el precio diario de ${res.producto.nombre.toLowerCase()} en la frontera (gráfica más abajo). Falta su promedio anual por cruce, así que el neto de exportar no se calcula.`
+        : `El USDA no publica un precio en la frontera para ${res.producto.nombre.toLowerCase()}: no se puede calcular el neto de exportar.`}</p>` : ""}
       ${meses ? `<p class="sub">${meses} en EE. UU. Mes a mes, en <i>Planear la venta</i>.</p>` : `<p class="sub">Mes a mes, en <i>Planear la venta</i>.</p>`}
     </div>`;
   }
@@ -1043,7 +1053,7 @@
   }
 
   function activarTab(nombre) {
-    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("activo", t.dataset.tab === nombre));
+    document.querySelectorAll(".tab").forEach(t => { const si = t.dataset.tab === nombre; t.classList.toggle("activo", si); t.setAttribute("aria-selected", String(si)); });
     document.querySelectorAll(".pestana").forEach(p => p.classList.toggle("activo", p.id === "tab-" + nombre));
     guardarURL();
   }

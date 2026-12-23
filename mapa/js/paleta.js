@@ -73,7 +73,7 @@
       filter: f => op.color(f.properties.id) != null,
       style: f => {
         const sel = f.properties.id === op.seleccionado;
-        return { fillColor: op.color(f.properties.id), fillOpacity: sel ? 0.95 : 0.8, color: sel ? t.sel : t.borde,
+        return { fillColor: op.color(f.properties.id), fillOpacity: sel ? 1 : 0.92, color: sel ? t.sel : t.borde,
           weight: sel ? 2.4 : 0.7, opacity: 1, className: "territorio" };
       },
       onEachFeature: (f, capaF) => {
