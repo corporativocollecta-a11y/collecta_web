@@ -66,6 +66,7 @@ def leer_historia_granos():
     if not HISTORIA_GRANOS.exists():
         return {}
     t = HISTORIA_GRANOS.read_text(encoding="utf-8")
+    t = t[t.index("window."):]   # el comentario de arriba también tiene llaves: con él, json fallaba y el pronóstico no se renovó desde octubre
     d = json.loads(t[t.index("{"):t.rindex("}") + 1])
     return {int(p): {int(i): v for i, v in s.items()} for p, s in d["series"].items()}
 
