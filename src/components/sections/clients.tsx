@@ -141,7 +141,7 @@ export function Clients({ lang }: { lang: Lang }) {
         <div className="grid lg:grid-cols-12">
           <div className="flex flex-col p-6 sm:p-10 lg:col-span-4">
             <p className="eyebrow flex items-center gap-2">
-              <span className="live-dot" /> {t.coverage}
+              {t.coverage}
             </p>
             <h3 className="text-fluid-xl mt-5 leading-[1.05] font-semibold tracking-[-0.03em]">
               {t.coverageH[0]}<span className="serif-em text-primary">{t.coverageH[1]}</span>

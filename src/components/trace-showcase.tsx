@@ -355,7 +355,7 @@ export function TraceShowcase({ cta }: { cta: ReactNode }) {
     >
       <div className="relative z-10 lg:col-span-5 lg:pt-24">
         <p className="eyebrow flex items-center gap-2">
-          <span className="live-dot" /> {tx.eyebrow}
+          {tx.eyebrow}
         </p>
         <h3 className="text-fluid-2xl mt-5 leading-[0.98] font-semibold tracking-[-0.04em]">
           {tx.h3[0]}

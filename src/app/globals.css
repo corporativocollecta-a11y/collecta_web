@@ -168,22 +168,6 @@
   .press:not(:disabled):active {
     transform: scale(0.97);
   }
-  .live-dot {
-    position: relative;
-    display: inline-block;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 9999px;
-    background: var(--signal);
-  }
-  .live-dot::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--signal);
-    animation: ping 1.8s var(--ease-out) infinite;
-  }
   .hero-line {
     display: block;
     opacity: 0;
@@ -236,7 +220,7 @@
     transform: none;
     animation: fade 400ms linear forwards;
   }
-  .live-dot::after, .route, .marquee-track, .map-ping { animation: none; }
+  .route, .marquee-track, .map-ping { animation: none; }
   .route-pulse { display: none; }
   .trip-draw { animation: none; stroke-dashoffset: 0; }
   html { scroll-behavior: auto; }

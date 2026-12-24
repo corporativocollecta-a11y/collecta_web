@@ -34,7 +34,7 @@ export function Impact({ lang }: { lang: Lang }) {
               {t.body}
             </p>
             <p className="eyebrow mt-10 flex items-center gap-2 max-lg:hidden">
-              <span className="live-dot" /> {t.live}
+              {t.live}
             </p>
           </Reveal>
           <div className="min-w-0 lg:col-span-7">

@@ -64,7 +64,7 @@ export function Pipeline() {
   return (
     <div className="relative">
       <p className="eyebrow mb-8 flex items-center gap-2">
-        <span className="live-dot" /> {t.label}
+        {t.label}
       </p>
       <ol ref={ref} className="relative grid grid-cols-1 gap-0 md:grid-cols-4 lg:grid-cols-8">
         {/* rail */}

@@ -104,7 +104,7 @@ export function LotOdometer() {
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#040806]/75 to-transparent" />
 
         <p className="absolute top-4 left-4 flex items-center gap-2 rounded-full border border-white/15 bg-[#0b120d]/45 px-3 py-1.5 font-mono text-[10px] tracking-[0.14em] text-foreground/85 backdrop-blur-md sm:top-5 sm:left-5">
-          <span className="live-dot" aria-hidden />
+          
           {t.badge}
         </p>
 
