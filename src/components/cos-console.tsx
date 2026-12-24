@@ -14,10 +14,11 @@ const FEED = [
 ];
 
 /* stage names by FEED[].stage index */
-const T: Copy<{ stages: string[]; live: string; review: string; traceable: string; cold: string; steps: string }> = {
+const T: Copy<{ stages: string[]; live: string; sample: string; review: string; traceable: string; cold: string; steps: string }> = {
   en: {
     stages: ["Harvest", "Packing · 2 °C", "Supervision", "In transit", "Inspection", "Delivered"],
-    live: "COS · live",
+    live: "Inside COS",
+    sample: "Sample view",
     review: "review",
     traceable: "traceable",
     cold: "cold",
@@ -25,7 +26,8 @@ const T: Copy<{ stages: string[]; live: string; review: string; traceable: strin
   },
   es: {
     stages: ["Cosecha", "Empaque · 2 °C", "Supervisión", "En tránsito", "Inspección", "Entregado"],
-    live: "COS · en vivo",
+    live: "Así se ve en COS",
+    sample: "Vista de ejemplo",
     review: "revisión",
     traceable: "trazable",
     cold: "frío",
@@ -33,28 +35,9 @@ const T: Copy<{ stages: string[]; live: string; review: string; traceable: strin
   },
 };
 
-function useClock() {
-  const [now, setNow] = useState<string | null>(null);
-  useEffect(() => {
-    const fmt = new Intl.DateTimeFormat("es-MX", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-      timeZone: "America/Mexico_City",
-    });
-    const tick = () => setNow(fmt.format(new Date()));
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
-
 /** Decorative telemetry panel. Sample data — it's a brand illustration, not a live feed. */
 export function CosConsole() {
   const t = T[useLang()];
-  const now = useClock();
   const [offset, setOffset] = useState(0);
 
   useEffect(() => {
@@ -72,9 +55,9 @@ export function CosConsole() {
     >
       <div className="flex items-center justify-between border-b border-(--line) pb-3 text-foreground/60">
         <span className="flex items-center gap-2 text-foreground">
-          <span className="live-dot" /> {t.live}
+          {t.live}
         </span>
-        <span className="tabular-nums">{now ?? "--:--:--"} CDMX</span>
+        <span>{t.sample}</span>
       </div>
       <ul className="mt-2 divide-y divide-(--line)">
         {rows.map((r) => (
