@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
+  useInView,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -127,6 +128,8 @@ export function OdsWheel() {
   // the label is text: branch it on the hydration-safe read, or server and client disagree
   const still = useReducedMotionSafe();
   const ref = useRef<HTMLDivElement>(null);
+  // the 17 icons load when the wheel is getting close, not with the page
+  const near = useInView(ref, { margin: "1200px 0px", once: true });
   // progress follows the pointer at the top of the hub: 0 when it comes into view near
   // the bottom of the screen, 1 when it nears the top
   const pointer = useRef<HTMLDivElement>(null);
@@ -302,7 +305,7 @@ export function OdsWheel() {
                           }
                         />
                         <image
-                          href={`/images/ods/${lang === "en" ? "rueda-en" : "rueda"}/ods-${String(goal.n).padStart(2, "0")}.webp`}
+                          href={near ? `/images/ods/${lang === "en" ? "rueda-en" : "rueda"}/ods-${String(goal.n).padStart(2, "0")}.webp` : undefined}
                           x={-ICON / 2}
                           y={-ICON / 2}
                           width={ICON}
@@ -335,7 +338,7 @@ export function OdsWheel() {
                           strokeWidth="2"
                         />
                         <image
-                          href={`/images/ods/${lang === "en" ? "rueda-en" : "rueda"}/ods-${String(goal.n).padStart(2, "0")}.webp`}
+                          href={near ? `/images/ods/${lang === "en" ? "rueda-en" : "rueda"}/ods-${String(goal.n).padStart(2, "0")}.webp` : undefined}
                           x={-ICON / 2}
                           y={-ICON / 2}
                           width={ICON}
