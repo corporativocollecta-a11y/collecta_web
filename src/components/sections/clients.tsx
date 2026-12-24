@@ -146,16 +146,16 @@ export function Clients({ lang }: { lang: Lang }) {
               {t.coverageP}
             </p>
 
-            <dl className="mt-8 grid grid-cols-3 gap-2 border-y border-(--line) py-5 font-mono text-[11px] tracking-[0.12em] uppercase">
+            <dl className="mt-8 grid grid-cols-3 gap-2 border-y border-(--line) py-5 text-[11px] font-medium tracking-[0.06em] uppercase">
               {t.stats.map(([v, k]) => (
                 <div key={k}>
                   <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="mt-1 text-lg tracking-normal text-foreground">{v}</dd>
+                  <dd className="mt-1 font-mono text-lg tracking-normal text-foreground">{v}</dd>
                 </div>
               ))}
             </dl>
 
-            <ul className="mt-6 space-y-3 font-mono text-[11px] tracking-[0.1em] uppercase">
+            <ul className="mt-6 space-y-3 text-[11px] font-medium tracking-[0.06em] uppercase">
               <li className="flex items-center gap-3">
                 <span className="size-3 rounded-full bg-signal" /> {t.origin}
               </li>

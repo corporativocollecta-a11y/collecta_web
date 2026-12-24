@@ -267,7 +267,7 @@ export function ImpactStack() {
                         />
                       </span>
                       <span className="min-w-0 flex-1 truncate">{it.t}</span>
-                      <span className="font-mono text-xs text-foreground/45">
+                      <span className="text-xs text-foreground/45 tabular-nums">
                         {it.k}
                       </span>
                     </motion.button>
@@ -343,7 +343,7 @@ function OpenCard({
               y="18"
               dy="3.5"
               textAnchor="middle"
-              className="rotate-90 fill-foreground font-mono text-[9px]"
+              className="rotate-90 fill-foreground text-[9px] font-medium"
               style={{ transformOrigin: "18px 18px" }}
             >
               {item.k}

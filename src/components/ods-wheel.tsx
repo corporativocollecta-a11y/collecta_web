@@ -197,7 +197,7 @@ export function OdsWheel() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t.link(g.n, g.t[lang])}
-              className="press inline-flex min-h-8 items-center gap-2 rounded-full bg-primary px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-primary-foreground uppercase hover:bg-[#b3e083] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+              className="press inline-flex min-h-8 items-center gap-2 rounded-full bg-primary px-3 py-1 text-[11px] font-medium tracking-[0.08em] text-primary-foreground uppercase hover:bg-[#b3e083] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
             >
               {t.sdg} {g.n}
               <span className="font-sans tracking-normal normal-case">
@@ -207,7 +207,7 @@ export function OdsWheel() {
           ) : (
             <span
               aria-hidden
-              className="inline-flex items-center gap-2 rounded-full border border-(--line) px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-foreground/50 uppercase"
+              className="inline-flex items-center gap-2 rounded-full border border-(--line) px-3 py-1 text-[11px] font-medium tracking-[0.08em] text-foreground/50 uppercase"
             >
               {t.sdg} {g.n}
             </span>

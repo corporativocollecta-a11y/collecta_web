@@ -85,7 +85,7 @@ function Panel({ i, progress, reduce }: { i: number; progress: MotionValue<numbe
       >
         <div className="grid min-h-[26rem] gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:items-center lg:gap-12 lg:p-14">
           <div className="lg:col-span-6">
-            <span className={cn("font-mono text-sm", i === n - 1 ? "text-primary-foreground/70" : "text-primary")}>
+            <span className={cn("text-sm font-medium tabular-nums", i === n - 1 ? "text-primary-foreground/70" : "text-primary")}>
               {String(i + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
             </span>
             <h4 className="text-fluid-2xl mt-5 leading-[0.98] font-semibold tracking-[-0.04em]">{copy.t}</h4>

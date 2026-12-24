@@ -478,7 +478,7 @@ export function TraceShowcase({ cta }: { cta: ReactNode }) {
           <div className="rounded-[2rem] border border-white/15 bg-[#050906] p-1.5 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.95)]">
             <PhoneScreen run={visible} reduce={reduce} />
           </div>
-          <p className="mt-4 text-center font-mono text-[10px] text-foreground/40">
+          <p className="mt-4 text-center text-[11px] text-foreground/40">
             {tx.sample}
           </p>
         </motion.div>

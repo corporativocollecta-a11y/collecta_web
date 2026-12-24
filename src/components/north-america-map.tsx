@@ -151,7 +151,7 @@ function HubMark({ h, dim, on, lang }: { h: Hub; dim: boolean; on: boolean; lang
         y={h.y + l.dy}
         textAnchor={l.anchor ?? "start"}
         fill={`${INK} / 0.95)`}
-        fontFamily="var(--font-geist-mono)"
+        fontFamily="var(--font-geist-sans)"
         fontSize={h.kind === "origin" ? 17 : 14}
         letterSpacing="1.5"
         stroke="#0b120d"
@@ -167,7 +167,7 @@ function HubMark({ h, dim, on, lang }: { h: Hub; dim: boolean; on: boolean; lang
           y={h.y + l.dy + 16}
           textAnchor={l.anchor ?? "start"}
           fill={`${INK} / 0.5)`}
-          fontFamily="var(--font-geist-mono)"
+          fontFamily="var(--font-geist-sans)"
           fontSize={11}
           letterSpacing="1.5"
           stroke="#0b120d"
@@ -285,7 +285,7 @@ export function NorthAmericaMap() {
         />
 
         <g
-          fontFamily="var(--font-geist-mono)"
+          fontFamily="var(--font-geist-sans)"
           letterSpacing="8"
           fill={`${INK} / 0.28)`}
           fontSize={20}
@@ -413,7 +413,7 @@ export function NorthAmericaMap() {
       {/* trip readout; with nothing selected it says what the map is: a reference, not a boundary */}
       <div
         aria-live="polite"
-        className="pointer-events-none absolute top-2 right-2 max-w-[15rem] sm:top-auto rounded-md border border-white/12 bg-[#0b120d]/85 px-2.5 py-2 font-mono text-[9px] backdrop-blur-md sm:right-5 sm:bottom-5 sm:rounded-lg sm:px-3.5 sm:py-3 sm:text-[11px]"
+        className="pointer-events-none absolute top-2 right-2 max-w-[15rem] sm:top-auto rounded-md border border-white/12 bg-[#0b120d]/85 px-2.5 py-2 text-[10px] backdrop-blur-md sm:right-5 sm:bottom-5 sm:rounded-lg sm:px-3.5 sm:py-3 sm:text-[11px]"
       >
         {trip && dest ? (
           <>
@@ -425,7 +425,7 @@ export function NorthAmericaMap() {
                 ~{trip.km.toLocaleString(tx.locale)} km
               </span>
               <span>{tx.via} {trip.via}</span>
-              <span>1 °C</span>
+              <span className="font-mono">1 °C</span>
             </div>
           </>
         ) : (

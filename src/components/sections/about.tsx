@@ -69,8 +69,8 @@ export function About({ lang }: { lang: Lang }) {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-12 lg:grid-rows-2">
           <Reveal className="relative col-span-2 flex min-h-72 flex-col justify-between overflow-hidden rounded-3xl bg-primary p-6 text-primary-foreground sm:p-8 lg:col-span-6 lg:row-span-2">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1">
-              <span className="font-mono text-xs tracking-[0.14em] uppercase">{t.hectares}</span>
-              <span className="font-mono text-xs tracking-[0.14em] uppercase opacity-70">{t.integrated}</span>
+              <span className="text-xs font-medium tracking-[0.08em] uppercase">{t.hectares}</span>
+              <span className="text-xs font-medium tracking-[0.08em] uppercase opacity-70">{t.integrated}</span>
             </div>
             <p className="text-[clamp(4.5rem,2rem+11vw,12rem)] leading-[0.8] font-semibold tracking-[-0.06em]">
               <Counter to={4000} suffix="+" />
@@ -153,7 +153,7 @@ function CardImage({ src, index, label, sizes }: { src: string; index: string; l
     <div className="relative h-56 overflow-hidden sm:h-72 lg:h-[18rem]">
       <Image src={src} alt="" fill sizes={sizes} className="object-cover transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03]" />
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgb(22_33_26/0.9))]" />
-      <span className="absolute top-5 left-5 flex items-center gap-2 rounded-full border border-(--line) bg-background/65 px-3 py-1.5 font-mono text-[11px] tracking-[0.14em] uppercase backdrop-blur-md">
+      <span className="absolute top-5 left-5 flex items-center gap-2 rounded-full border border-(--line) bg-background/65 px-3 py-1.5 text-[11px] font-medium tracking-[0.08em] uppercase backdrop-blur-md">
         <span className="text-primary">{index}</span> · {label}
       </span>
     </div>

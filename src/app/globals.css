@@ -143,9 +143,10 @@
 
 @layer components {
   .eyebrow {
-    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-family: var(--font-geist-sans), ui-sans-serif, sans-serif;
     font-size: var(--text-eyebrow);
-    letter-spacing: 0.14em;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted-foreground);
   }

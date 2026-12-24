@@ -155,7 +155,7 @@ export function ProcessShowcase({ cta }: { cta: ReactNode }) {
               transition={{ duration: 0.6, ease: EASE_OUT, delay: i * 0.08 }}
             >
               <Corners />
-              <span className="font-mono text-xs text-foreground/70">[{String(i + 1).padStart(2, "0")}]</span>
+              <span className="text-xs font-medium text-foreground/70 tabular-nums">{String(i + 1).padStart(2, "0")}</span>
               <div className="relative mt-4 aspect-[4/3] overflow-hidden rounded-sm border border-white/10">
                 {s.img ? (
                   <>

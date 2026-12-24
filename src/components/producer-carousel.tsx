@@ -253,7 +253,7 @@ export function ProducerCarousel({ lang }: { lang: Lang }) {
                 <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgb(11_18_13/0.45)_0%,rgb(11_18_13/0)_28%,rgb(11_18_13/0)_45%,rgb(11_18_13/0.88)_100%)]" />
 
                 <div className="absolute inset-x-0 top-0 flex items-start justify-between p-5 sm:p-6">
-                  <span className="font-mono text-xs text-foreground/90">{String(i + 1).padStart(2, "0")} / 0{N}</span>
+                  <span className="text-xs font-medium text-foreground/90 tabular-nums">{String(i + 1).padStart(2, "0")} / 0{N}</span>
                   <Image src="/images/isotipo.png" alt="" width={40} height={24} style={{ width: "auto" }} className="h-6 w-auto opacity-85 brightness-0 invert" />
                 </div>
 
