@@ -148,13 +148,13 @@ const MISSION: Copy<{
   },
 };
 
-function CardImage({ src, index, label, sizes }: { src: string; index: string; label: string; sizes: string }) {
+function CardImage({ src, label, sizes }: { src: string; label: string; sizes: string }) {
   return (
     <div className="relative h-56 overflow-hidden sm:h-72 lg:h-[18rem]">
       <Image src={src} alt="" fill sizes={sizes} className="object-cover transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03]" />
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,transparent_55%,rgb(22_33_26/0.9))]" />
       <span className="absolute top-5 left-5 flex items-center gap-2 rounded-full border border-(--line) bg-background/65 px-3 py-1.5 text-[11px] font-medium tracking-[0.08em] uppercase backdrop-blur-md">
-        <span className="text-primary">{index}</span> · {label}
+        {label}
       </span>
     </div>
   );
@@ -172,7 +172,7 @@ export function Mission({ lang }: { lang: Lang }) {
 
       <div className="mt-12 grid gap-3 lg:grid-cols-12">
         <Reveal as="article" className="group flex flex-col overflow-hidden rounded-3xl border border-(--line) bg-card lg:col-span-5">
-          <CardImage src="/images/mision.jpeg" index="01" label={t.mission} sizes="(min-width: 1024px) 40vw, 100vw" />
+          <CardImage src="/images/mision.jpeg" label={t.mission} sizes="(min-width: 1024px) 40vw, 100vw" />
           <div className="flex flex-1 flex-col p-6 sm:p-8">
             <p className="text-fluid-xl mb-8 leading-[1.15] font-medium tracking-[-0.025em]">
               {t.missionText[0]} {t.missionText[1]} {t.missionText[2]}
@@ -183,7 +183,7 @@ export function Mission({ lang }: { lang: Lang }) {
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15">
                     <Icon className="size-4 text-primary" aria-hidden />
                   </span>
-                  <span className="font-mono text-[11px] tracking-[0.12em] uppercase">{k}</span>
+                  <span className="text-[11px] font-medium tracking-[0.06em] uppercase">{k}</span>
                 </li>
               ))}
             </ul>
@@ -191,7 +191,7 @@ export function Mission({ lang }: { lang: Lang }) {
         </Reveal>
 
         <Reveal as="article" delay={0.08} className="group flex flex-col overflow-hidden rounded-3xl border border-(--line) bg-card lg:col-span-7">
-          <CardImage src="/images/vision.jpeg" index="02" label={t.vision} sizes="(min-width: 1024px) 58vw, 100vw" />
+          <CardImage src="/images/vision.jpeg" label={t.vision} sizes="(min-width: 1024px) 58vw, 100vw" />
           <div className="flex flex-1 flex-col p-6 sm:p-8">
             <p className="text-fluid-xl mb-8 leading-[1.15] font-medium tracking-[-0.025em]">
               {t.visionText[0]}{" "}
@@ -203,7 +203,7 @@ export function Mission({ lang }: { lang: Lang }) {
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15">
                     <Icon className="size-4 text-primary" aria-hidden />
                   </span>
-                  <span className="font-mono text-[11px] tracking-[0.12em] uppercase">{k}</span>
+                  <span className="text-[11px] font-medium tracking-[0.06em] uppercase">{k}</span>
                 </li>
               ))}
             </ul>
