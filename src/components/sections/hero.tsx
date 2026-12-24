@@ -4,7 +4,6 @@ import { CosConsole } from "@/components/cos-console";
 import type { Copy, Lang } from "@/lib/i18n";
 
 const T: Copy<{
-  status: string;
   h1: [string, string, string];
   lede: string;
   talk: string;
@@ -12,7 +11,6 @@ const T: Copy<{
   ticker: string[];
 }> = {
   en: {
-    status: "System · active",
     h1: ["Redesigning", "the food", "supply chain"],
     lede:
       "An ecosystem that brings production, technology and sales together to transform agribusiness in Latin America. From the furrow to your loading dock.",
@@ -29,7 +27,6 @@ const T: Copy<{
     ],
   },
   es: {
-    status: "Sistema · activo",
     h1: ["Rediseñando", "la cadena", "alimentaria"],
     lede:
       "Un ecosistema que integra producción, tecnología y comercialización para transformar la agroindustria en América Latina. Desde el surco hasta tu andén.",
@@ -77,16 +74,6 @@ export function Hero({ lang }: { lang: Lang }) {
       />
 
       <div className="flex w-full page-col flex-1 flex-col pt-24 pb-10 sm:pt-28">
-        <div
-          className="fade-up flex flex-wrap items-center gap-x-6 gap-y-2"
-          data-intro-wait style={{ "--d": "100ms" } as CSSProperties}
-        >
-          <span className="eyebrow flex items-center gap-2 text-foreground">
-            <span className="live-dot" /> {t.status}
-          </span>
-          <span className="eyebrow">LATAM · 19.43°N 99.13°W</span>
-        </div>
-
         <div className="mt-auto grid items-end gap-10 pt-16 lg:grid-cols-[1fr_auto]">
           <div>
             <h1 className="text-fluid-hero leading-[0.88] font-semibold tracking-[-0.055em]">
