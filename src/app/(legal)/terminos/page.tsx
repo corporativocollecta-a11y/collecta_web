@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { LegalShell } from "../legal-shell";
+import { LEGAL_ALTERNATES } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://collectaproduce.com"),
   title: "Términos y Condiciones | Collecta",
   description:
     "Términos y condiciones de uso del sitio collectaproduce.com, operado por Collecta Produce LLC.",
-  alternates: { canonical: "/terminos" },
+  alternates: { canonical: "/terminos", languages: LEGAL_ALTERNATES.terms },
 };
 
 /* Text copied verbatim from the previous collectaproduce.com/terminos. */
 export default function Page() {
   return (
-    <LegalShell>
+    <LegalShell lang="es" page="terms">
       <h1>Términos y Condiciones</h1>
       <p><strong>Collecta Produce LLC</strong></p>
       <p><strong>Versión Final: Mayo 2026</strong></p>

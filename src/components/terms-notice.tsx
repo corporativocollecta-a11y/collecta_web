@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLang } from "@/components/lang-provider";
-import type { Copy } from "@/lib/i18n";
+import { LEGAL, type Copy } from "@/lib/i18n";
 
 /* The live site's terms window, same words and same rule: the button stays off until the
    box is ticked. It floats in a corner instead of covering the page, and once accepted it
@@ -12,7 +12,6 @@ import type { Copy } from "@/lib/i18n";
 const KEY = "collecta-terminos";
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-// the terms page itself only exists in Spanish, so both languages link to it
 const T: Copy<{
   region: string;
   lead: string;
@@ -40,7 +39,8 @@ const T: Copy<{
 };
 
 export function TermsNotice() {
-  const t = T[useLang()];
+  const lang = useLang();
+  const t = T[lang];
   const [open, setOpen] = useState(false);
   const [checked, setChecked] = useState(false);
   const reduce = useReducedMotion() ?? false;
@@ -102,7 +102,7 @@ export function TermsNotice() {
             <span>
               {t.pre}{" "}
               <a
-                href="/terminos"
+                href={LEGAL[lang].terms}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-primary underline-offset-4 hover:underline"

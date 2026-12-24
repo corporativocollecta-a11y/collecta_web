@@ -2,13 +2,10 @@ import Image from "next/image";
 import { Mail } from "lucide-react";
 import { EMAIL } from "@/lib/contact";
 import { FooterSoil } from "@/components/footer-soil";
-import type { Copy, Lang } from "@/lib/i18n";
+import { LEGAL, type Copy, type Lang } from "@/lib/i18n";
 
 /* Same columns and labels as the live footer; links point where each topic actually
    lives on this page. "Plataforma" (the internal COS) was dropped: clients don't use it. */
-const PRIVACY = "/privacidad";
-const TERMS = "/terminos";
-
 type FooterCopy = {
   cols: { t: string; links: [string, string][] }[];
   tagline: string;
@@ -20,7 +17,6 @@ type FooterCopy = {
   madeInAlt: string;
 };
 
-// the legal pages only exist in Spanish, so both languages link to them
 const T: Copy<FooterCopy> = {
   en: {
     cols: [
@@ -50,8 +46,8 @@ const T: Copy<FooterCopy> = {
       {
         t: "Legal",
         links: [
-          ["Privacy notice", PRIVACY],
-          ["Terms of use", TERMS],
+          ["Privacy notice", LEGAL.en.privacy],
+          ["Terms of use", LEGAL.en.terms],
         ],
       },
     ],
@@ -91,8 +87,8 @@ const T: Copy<FooterCopy> = {
       {
         t: "Legal",
         links: [
-          ["Aviso de privacidad", PRIVACY],
-          ["Términos de uso", TERMS],
+          ["Aviso de privacidad", LEGAL.es.privacy],
+          ["Términos de uso", LEGAL.es.terms],
         ],
       },
     ],

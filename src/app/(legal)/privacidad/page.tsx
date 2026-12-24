@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { LegalShell } from "../legal-shell";
+import { LEGAL_ALTERNATES } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://collectaproduce.com"),
   title: "Aviso de Privacidad | Collecta",
   description:
     "Aviso de privacidad de Collecta Produce LLC: qué datos recopilamos, para qué los usamos y cómo ejercer tus derechos ARCO.",
-  alternates: { canonical: "/privacidad" },
+  alternates: { canonical: "/privacidad", languages: LEGAL_ALTERNATES.privacy },
 };
 
 /* Text copied verbatim from the previous collectaproduce.com/privacidad. */
 export default function Page() {
   return (
-    <LegalShell>
+    <LegalShell lang="es" page="privacy">
       <h1>Aviso de Privacidad</h1>
       <p><strong>Collecta Produce LLC</strong></p>
       <p><strong>Versión Final: Mayo 2026</strong></p>

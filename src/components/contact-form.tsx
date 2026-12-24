@@ -19,7 +19,7 @@ import {
 } from "@/components/crop-picker";
 import { EMAIL } from "@/lib/contact";
 import { useLang } from "@/components/lang-provider";
-import type { Copy, Lang } from "@/lib/i18n";
+import { LEGAL, type Copy, type Lang } from "@/lib/i18n";
 
 /* Contact form, field for field and word for word the live collectaproduce.com form,
    posting the same JSON to the same endpoint (/api/contact, type "cliente" | "productor").
@@ -965,7 +965,7 @@ ${c.mensaje}`
           {t.privacyPre}{" "}
           {/* new tab, so a half-filled form isn't lost */}
           <Link
-            href="/privacidad"
+            href={LEGAL[lang].privacy}
             target="_blank"
             className="underline underline-offset-2 hover:text-foreground"
           >

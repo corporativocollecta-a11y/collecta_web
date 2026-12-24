@@ -2,8 +2,8 @@ import type { Viewport } from "next";
 import "../globals.css";
 import { fontVars } from "../fonts";
 
-/* Root layout for the legal pages (/privacidad, /terminos). They exist only in Spanish,
-   exactly as on the previous site, so they sit outside the [lang] routes. */
+/* Root layout for the Spanish legal pages (/privacidad, /terminos). The English versions
+   are in (legal-en), at /privacy and /terms. */
 
 export const viewport: Viewport = { themeColor: "#0b120d" };
 

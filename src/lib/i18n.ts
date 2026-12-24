@@ -14,3 +14,15 @@ export const HOME: Record<Lang, string> = { en: "/", es: "/es" };
 
 /** copy object with one entry per language */
 export type Copy<T> = Record<Lang, T>;
+
+/** the legal pages: one address per language */
+export const LEGAL: Record<Lang, { privacy: string; terms: string }> = {
+  en: { privacy: "/privacy", terms: "/terms" },
+  es: { privacy: "/privacidad", terms: "/terminos" },
+};
+
+/** hreflang sets for the legal pages */
+export const LEGAL_ALTERNATES = {
+  privacy: { en: LEGAL.en.privacy, es: LEGAL.es.privacy },
+  terms: { en: LEGAL.en.terms, es: LEGAL.es.terms },
+};
