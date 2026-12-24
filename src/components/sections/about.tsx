@@ -90,16 +90,16 @@ export function About({ lang }: { lang: Lang }) {
           <Reveal className="flex min-h-44 flex-col justify-between rounded-3xl border border-(--line) bg-card p-6 lg:col-span-3" delay={0.12}>
             <span className="eyebrow">{t.crops}</span>
             <p className="text-fluid-3xl leading-none font-semibold tracking-[-0.05em]">
-              <Counter to={9} />
+              <Counter to={12} />
             </p>
           </Reveal>
           <Reveal className="relative flex min-h-44 flex-col justify-between overflow-hidden rounded-3xl border border-(--line) bg-card p-6 lg:col-span-3" delay={0.18}>
             <span className="eyebrow">{t.traceability}</span>
             <p className="text-fluid-3xl leading-none font-semibold tracking-[-0.05em] text-primary">
-              <Counter to={95} suffix="%" />
+              <Counter to={100} suffix="%" />
             </p>
             <div aria-hidden className="absolute inset-x-6 bottom-3 h-1 overflow-hidden rounded-full bg-foreground/10">
-              <div className="h-full w-[95%] rounded-full bg-primary" />
+              <div className="h-full w-full rounded-full bg-primary" />
             </div>
           </Reveal>
         </div>

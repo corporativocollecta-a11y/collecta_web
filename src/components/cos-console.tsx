@@ -16,7 +16,7 @@ const FEED = [
 /* stage names by FEED[].stage index */
 const T: Copy<{ stages: string[]; live: string; sample: string; review: string; traceable: string; cold: string; steps: string }> = {
   en: {
-    stages: ["Harvest", "Packing · 2 °C", "Supervision", "In transit", "Inspection", "Delivered"],
+    stages: ["Harvest", "Packing · 1 °C", "Supervision", "In transit", "Inspection", "Delivered"],
     live: "Inside COS",
     sample: "Sample view",
     review: "review",
@@ -25,7 +25,7 @@ const T: Copy<{ stages: string[]; live: string; sample: string; review: string; 
     steps: "stages",
   },
   es: {
-    stages: ["Cosecha", "Empaque · 2 °C", "Supervisión", "En tránsito", "Inspección", "Entregado"],
+    stages: ["Cosecha", "Empaque · 1 °C", "Supervisión", "En tránsito", "Inspección", "Entregado"],
     live: "Así se ve en COS",
     sample: "Vista de ejemplo",
     review: "revisión",
@@ -73,10 +73,10 @@ export function CosConsole() {
       </ul>
       <div className="mt-3 grid grid-cols-3 gap-2 border-t border-(--line) pt-3 text-foreground/50">
         <div>
-          <div className="text-foreground">95%</div>{t.traceable}
+          <div className="text-foreground">100%</div>{t.traceable}
         </div>
         <div>
-          <div className="text-foreground">2 °C</div>{t.cold}
+          <div className="text-foreground">1 °C</div>{t.cold}
         </div>
         <div>
           <div className="text-foreground">8/8</div>{t.steps}
