@@ -193,7 +193,7 @@ export function ProducerCarousel({ lang }: { lang: Lang }) {
           <div className="lg:col-span-7">
             <p className="eyebrow text-foreground/80">{t.eyebrow}</p>
             <h2 className="text-fluid-3xl mt-5 leading-[0.9] font-semibold tracking-[-0.05em]">
-              {t.h2[0]} <span className="text-primary">{t.h2[1]}</span>
+              {t.h2[0]} {t.h2[1]}
             </h2>
           </div>
           {/* top of the paragraph lines up with the top of "Crecer" (eyebrow + gap above the h2) */}

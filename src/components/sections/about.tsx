@@ -56,7 +56,7 @@ export function About({ lang }: { lang: Lang }) {
         <Reveal className="lg:col-span-5">
           <p className="eyebrow">{t.eyebrow}</p>
           <h2 className="text-fluid-2xl mt-5 leading-[0.98] font-semibold tracking-[-0.04em]">
-            {t.title[0]} <span className="text-primary">{t.title[1]}</span>
+            {t.title[0]} {t.title[1]}
           </h2>
         </Reveal>
         <Reveal className="text-fluid-base space-y-5 text-foreground/75 lg:col-span-6 lg:col-start-7 lg:pt-10" delay={0.08}>
@@ -174,7 +174,7 @@ export function Mission({ lang }: { lang: Lang }) {
       <Reveal>
         <p className="eyebrow">{t.eyebrow}</p>
         <h2 id="razon" className="text-fluid-2xl mt-5 max-w-3xl leading-[0.98] font-semibold tracking-[-0.04em]">
-          {t.title[0]} <span className="text-primary">{t.title[1]}</span>
+          {t.title[0]} {t.title[1]}
         </h2>
       </Reveal>
 
@@ -183,7 +183,7 @@ export function Mission({ lang }: { lang: Lang }) {
           <CardImage src="/images/mision.jpeg" index="01" label={t.mission} sizes="(min-width: 1024px) 40vw, 100vw" />
           <div className="flex flex-1 flex-col p-6 sm:p-8">
             <p className="text-fluid-xl mb-8 leading-[1.15] font-medium tracking-[-0.025em]">
-              {t.missionText[0]} <span className="text-primary">{t.missionText[1]}</span> {t.missionText[2]}
+              {t.missionText[0]} {t.missionText[1]} {t.missionText[2]}
             </p>
             <ul className="mt-auto grid grid-cols-2 gap-2 border-t border-(--line) pt-6">
               {t.missionPillars.map((k, i) => ({ k, Icon: MISSION_ICONS[i] })).map(({ k, Icon }) => (
@@ -203,7 +203,7 @@ export function Mission({ lang }: { lang: Lang }) {
           <div className="flex flex-1 flex-col p-6 sm:p-8">
             <p className="text-fluid-xl mb-8 leading-[1.15] font-medium tracking-[-0.025em]">
               {t.visionText[0]}{" "}
-              <span className="text-primary">{t.visionText[1]}</span>{t.visionText[2]}
+              {t.visionText[1]}{t.visionText[2]}
             </p>
             <ul className="mt-auto grid grid-cols-3 gap-2 border-t border-(--line) pt-6">
               {t.visionPillars.map((k, i) => ({ k, Icon: VISION_ICONS[i] })).map(({ k, Icon }) => (

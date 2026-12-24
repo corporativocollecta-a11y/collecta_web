@@ -141,7 +141,7 @@ export function ProcessShowcase({ cta }: { cta: ReactNode }) {
               <span className="size-1.5 bg-primary" aria-hidden /> {tx.eyebrow}
             </p>
             <h3 className="text-fluid-2xl mt-5 max-w-xl leading-[1.02] font-semibold tracking-[-0.035em]">
-              {tx.h3[0]}<span className="text-primary">{tx.h3[1]}</span>{tx.h3[2]}
+              {tx.h3[0]}{tx.h3[1]}{tx.h3[2]}
             </h3>
           </div>
           {cta}

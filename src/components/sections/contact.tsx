@@ -45,7 +45,7 @@ export function Contact({ lang }: { lang: Lang }) {
         <Reveal className="lg:sticky lg:top-24 lg:col-span-5">
           <p className="eyebrow">{t.eyebrow}</p>
           <h2 className="text-fluid-3xl mt-5 leading-[0.9] font-semibold tracking-[-0.05em]">
-            {t.h2} <span className="text-primary">{t.h2Em}</span>
+            {t.h2} {t.h2Em}
           </h2>
           <p className="text-fluid-base mt-6 max-w-md text-foreground/75">
             {t.lead}
