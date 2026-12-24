@@ -5,7 +5,6 @@ import { useLang } from "@/components/lang-provider";
 import type { Copy, Lang } from "@/lib/i18n";
 import {
   HUBS,
-  MAP,
   MAP_H,
   MAP_W,
   ROUTES,
@@ -208,82 +207,24 @@ export function NorthAmericaMap() {
         if (canHover()) setActive(null);
       }}
     >
+      {/* eslint-disable-next-line @next/next/no-img-element -- an SVG backdrop: nothing to optimise */}
+      <img
+        src="/images/mapa-norteamerica.svg"
+        alt=""
+        width={MAP_W}
+        height={MAP_H}
+        loading="lazy"
+        decoding="async"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      />
       <svg
         viewBox={`0 0 ${MAP_W} ${MAP_H}`}
-        className="h-full w-full"
+        className="relative h-full w-full"
         role="group"
         aria-labelledby="na-map-title na-map-desc"
       >
         <title id="na-map-title">{tx.title}</title>
         <desc id="na-map-desc">{tx.desc}</desc>
-        <defs>
-          <pattern
-            id="dots-mx"
-            width="7"
-            height="7"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="3.5" cy="3.5" r="1.7" fill={LIME} />
-          </pattern>
-          <pattern
-            id="dots-us"
-            width="7"
-            height="7"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="3.5" cy="3.5" r="1.4" fill={`${INK} / 0.34)`} />
-          </pattern>
-          <pattern
-            id="dots-ca"
-            width="7"
-            height="7"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="3.5" cy="3.5" r="1.4" fill={`${INK} / 0.22)`} />
-          </pattern>
-          <pattern
-            id="dots-other"
-            width="7"
-            height="7"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="3.5" cy="3.5" r="1.1" fill={`${INK} / 0.08)`} />
-          </pattern>
-          <radialGradient id="mx-glow" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0" stopColor={LIME} stopOpacity="0.16" />
-            <stop offset="1" stopColor={LIME} stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
-        <path
-          d={MAP.graticule}
-          fill="none"
-          stroke={`${INK} / 0.05)`}
-          strokeWidth={1}
-        />
-        <ellipse cx={470} cy={600} rx={260} ry={170} fill="url(#mx-glow)" />
-
-        <path d={MAP.others} fill="url(#dots-other)" />
-        <path
-          d={MAP.ca}
-          fill="url(#dots-ca)"
-          stroke={`${INK} / 0.12)`}
-          strokeWidth={0.8}
-        />
-        <path
-          d={MAP.us}
-          fill="url(#dots-us)"
-          stroke={`${INK} / 0.18)`}
-          strokeWidth={0.8}
-        />
-        <path
-          d={MAP.mx}
-          fill="url(#dots-mx)"
-          stroke={LIME}
-          strokeOpacity={0.55}
-          strokeWidth={1.2}
-        />
-
         <g
           fontFamily="var(--font-geist-sans)"
           letterSpacing="8"

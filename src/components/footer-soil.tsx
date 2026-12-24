@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { useInView } from "motion/react";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
    threads pulse between the roots, an earthworm crosses now and then. Background only:
    low contrast, behind the content, running only while on screen; reduced motion shows
    a still picture. Same line language as impact card 04. Wide and tall layouts get their
-   own composition, since the phone footer is narrow and three times taller. */
+   own composition, since the phone footer is narrow and three times taller.
+   The drawing is some two thousand strokes, so it isn't sent with the page: the browser
+   draws the one its screen needs when the footer is getting close. */
 
 const LIME = "#9fd36a";
 
@@ -113,7 +115,7 @@ const TALL: Layout = {
   wormY: 930,
 };
 
-function Scene({ L, className }: { L: Layout; className?: string }) {
+function Scene({ L }: { L: Layout }) {
   const { id, w, h } = L;
   const roots = L.roots.map((r) => root(r, h));
   const microbes = Array.from({ length: L.microbes }, (_, k) => ({
@@ -130,7 +132,7 @@ function Scene({ L, className }: { L: Layout; className?: string }) {
     <svg
       viewBox={`0 0 ${w} ${h}`}
       preserveAspectRatio="xMidYMin slice"
-      className={cn("absolute inset-0 size-full", className)}
+      className="absolute inset-0 size-full"
     >
       <defs>
         <pattern
@@ -246,8 +248,23 @@ function Scene({ L, className }: { L: Layout; className?: string }) {
   );
 }
 
+const PHONE = "(max-width: 639.98px)";
+function usePhone() {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(PHONE);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+}
+
 export function FooterSoil() {
   const ref = useRef<HTMLDivElement>(null);
+  const phone = usePhone();
+  const near = useInView(ref, { margin: "1200px 0px", once: true });
   const inView = useInView(ref, { amount: 0.05 });
   const seen = useInView(ref, { amount: 0.15, once: true });
 
@@ -274,8 +291,7 @@ export function FooterSoil() {
           .soil .rt{transition:none;stroke-dashoffset:0}
         }
       `}</style>
-      <Scene L={WIDE} className="max-sm:hidden" />
-      <Scene L={TALL} className="sm:hidden" />
+      {near && <Scene L={phone ? TALL : WIDE} />}
     </div>
   );
 }

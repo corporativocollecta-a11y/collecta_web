@@ -53,7 +53,11 @@ export function Hero({ lang }: { lang: Lang }) {
       {/* a drone flying low over furrows at first light, seen from above (ChatGPT image);
           one crop per device, and the browser downloads only the one its screen uses */}
       <picture>
-        <source media="(min-width: 640px)" srcSet="/images/hero/dron-2560.webp" />
+        <source
+          media="(min-width: 640px)"
+          srcSet="/images/hero/dron-1600.webp 1600w, /images/hero/dron-2560.webp 2560w"
+          sizes="100vw"
+        />
         <img
           src="/images/hero/dron-v.webp"
           alt=""
