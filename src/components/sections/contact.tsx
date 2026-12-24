@@ -7,19 +7,16 @@ import type { Copy, Lang } from "@/lib/i18n";
 /* Channels: email only (phone number and address were taken off the site on purpose).
    The COS platform link was dropped: it's an internal tool, clients don't use it. */
 const T: Copy<{
-  eyebrow: string;
   h2: string;
   h2Em: string;
   lead: string;
 }> = {
   en: {
-    eyebrow: "Join the ecosystem",
     h2: "Let's talk about",
     h2Em: "your supply chain",
     lead: "If you want to be part of the Collecta ecosystem, as a buyer, grower or partner, write to us.",
   },
   es: {
-    eyebrow: "Únete al ecosistema",
     h2: "Hablemos de",
     h2Em: "tu cadena",
     lead: "Si quieres formar parte del ecosistema Collecta, ya sea como cliente, productor o aliado, escríbenos.",
@@ -43,8 +40,7 @@ export function Contact({ lang }: { lang: Lang }) {
     >
       <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
         <Reveal className="lg:sticky lg:top-24 lg:col-span-5">
-          <p className="eyebrow">{t.eyebrow}</p>
-          <h2 className="text-fluid-3xl mt-5 leading-[0.9] font-semibold tracking-[-0.05em]">
+          <h2 className="text-fluid-3xl leading-[0.9] font-semibold tracking-[-0.05em]">
             {t.h2} {t.h2Em}
           </h2>
           <p className="text-fluid-base mt-6 max-w-md text-foreground/75">

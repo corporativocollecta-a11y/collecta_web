@@ -5,7 +5,6 @@ import { Reveal } from "@/components/reveal";
 import type { Copy, Lang } from "@/lib/i18n";
 
 const ABOUT: Copy<{
-  eyebrow: string;
   title: [string, string];
   p1: [string, string];
   p2: string;
@@ -17,7 +16,6 @@ const ABOUT: Copy<{
   traceability: string;
 }> = {
   en: {
-    eyebrow: "Who we are",
     title: ["A Mexican company,", "a global vision"],
     p1: [
       "Collecta grows and sells vegetables through one integrated operation, start to finish. We back production at the source, work side by side with farmers and look after every stage:",
@@ -32,7 +30,6 @@ const ABOUT: Copy<{
     traceability: "Traceability · auditable",
   },
   es: {
-    eyebrow: "Quiénes somos",
     title: ["Una empresa mexicana,", "una visión global"],
     p1: [
       "Collecta produce y comercializa hortalizas con una operación integrada de principio a fin. Habilitamos la producción desde el origen, trabajamos de cerca con agricultores y cuidamos cada etapa:",
@@ -54,12 +51,11 @@ export function About({ lang }: { lang: Lang }) {
     <section id="quienes-somos" className="page-col py-24 sm:py-32">
       <div className="grid gap-10 lg:grid-cols-12">
         <Reveal className="lg:col-span-5">
-          <p className="eyebrow">{t.eyebrow}</p>
-          <h2 className="text-fluid-2xl mt-5 leading-[0.98] font-semibold tracking-[-0.04em]">
+          <h2 className="text-fluid-2xl leading-[0.98] font-semibold tracking-[-0.04em]">
             {t.title[0]} {t.title[1]}
           </h2>
         </Reveal>
-        <Reveal className="text-fluid-base space-y-5 text-foreground/75 lg:col-span-6 lg:col-start-7 lg:pt-10" delay={0.08}>
+        <Reveal className="text-fluid-base space-y-5 text-foreground/75 lg:col-span-6 lg:col-start-7 lg:pt-1" delay={0.08}>
           <p>
             {t.p1[0]}{" "}
             <span className="text-foreground">{t.p1[1]}</span>
@@ -116,7 +112,6 @@ const MISSION_ICONS = [HandCoins, Handshake];
 const VISION_ICONS = [ScanLine, Cpu, Leaf];
 
 const MISSION: Copy<{
-  eyebrow: string;
   title: [string, string];
   mission: string;
   missionText: [string, string, string];
@@ -126,7 +121,6 @@ const MISSION: Copy<{
   visionPillars: string[];
 }> = {
   en: {
-    eyebrow: "Why we exist",
     title: ["Why we exist and", "where we're headed"],
     mission: "Mission",
     missionText: ["Strengthen the", "growers", "who keep the world's food system running."],
@@ -140,7 +134,6 @@ const MISSION: Copy<{
     visionPillars: ["Traceable", "Tech-driven", "Sustainable"],
   },
   es: {
-    eyebrow: "Nuestra razón de ser",
     title: ["Por qué existimos y", "hacia dónde vamos"],
     mission: "Misión",
     missionText: ["Fortalecer a los", "productores agrícolas", "que sostienen el sistema alimentario del mundo."],
@@ -172,8 +165,7 @@ export function Mission({ lang }: { lang: Lang }) {
   return (
     <section aria-labelledby="razon" className="page-col pb-18 sm:pb-24">
       <Reveal>
-        <p className="eyebrow">{t.eyebrow}</p>
-        <h2 id="razon" className="text-fluid-2xl mt-5 max-w-3xl leading-[0.98] font-semibold tracking-[-0.04em]">
+        <h2 id="razon" className="text-fluid-2xl max-w-3xl leading-[0.98] font-semibold tracking-[-0.04em]">
           {t.title[0]} {t.title[1]}
         </h2>
       </Reveal>

@@ -70,9 +70,9 @@ const STEPS: { t: Copy<string>; d: Copy<string>; img?: string; alt?: Copy<string
   },
 ];
 
-const T: Copy<{ eyebrow: string; h3: [string, string, string] }> = {
-  en: { eyebrow: "How we work", h3: ["Our operating process for ", "sourcing", ""] },
-  es: { eyebrow: "Cómo trabajamos", h3: ["Proceso operativo de ", "abastecimiento", ""] },
+const T: Copy<{ h3: [string, string, string] }> = {
+  en: { h3: ["Our operating process for ", "sourcing", ""] },
+  es: { h3: ["Proceso operativo de ", "abastecimiento", ""] },
 };
 
 function Corners() {
@@ -137,10 +137,7 @@ export function ProcessShowcase({ cta }: { cta: ReactNode }) {
       <div className="px-5 py-10 sm:px-10 sm:py-14 lg:px-14">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-sm border border-dashed border-foreground/30 px-2.5 py-1 font-mono text-[11px] tracking-[0.14em] text-foreground/80 uppercase">
-              <span className="size-1.5 bg-primary" aria-hidden /> {tx.eyebrow}
-            </p>
-            <h3 className="text-fluid-2xl mt-5 max-w-xl leading-[1.02] font-semibold tracking-[-0.035em]">
+            <h3 className="text-fluid-2xl max-w-xl leading-[1.02] font-semibold tracking-[-0.035em]">
               {tx.h3[0]}{tx.h3[1]}{tx.h3[2]}
             </h3>
           </div>

@@ -24,7 +24,6 @@ const WHY: Copy<{ t: string; d: string }[]> = {
 };
 
 const T: Copy<{
-  eyebrow: string;
   h2: [string, string, string];
   whyEyebrow: string;
   notMiddleman: string;
@@ -42,7 +41,6 @@ const T: Copy<{
   signIn: string;
 }> = {
   en: {
-    eyebrow: "Buyers",
     h2: ["More than suppliers, ", "partners", " in your sourcing"],
     whyEyebrow: "Why buyers choose us",
     notMiddleman: "We are not a middleman.",
@@ -64,7 +62,6 @@ const T: Copy<{
     signIn: "Already a buyer? Sign in to COS",
   },
   es: {
-    eyebrow: "Clientes",
     h2: ["Más que proveedores, ", "socios", " en tu abastecimiento"],
     whyEyebrow: "Por qué los clientes nos eligen",
     notMiddleman: "No somos un intermediario.",
@@ -92,8 +89,7 @@ export function Clients({ lang }: { lang: Lang }) {
   return (
     <section id="clientes" className="page-col pt-18 pb-18 sm:pt-24 sm:pb-9 lg:pb-5">
       <Reveal className="max-w-5xl">
-        <p className="eyebrow">{t.eyebrow}</p>
-        <h2 className="text-fluid-2xl mt-5 leading-[0.98] font-semibold tracking-[-0.04em]">
+        <h2 className="text-fluid-2xl leading-[0.98] font-semibold tracking-[-0.04em]">
           {t.h2[0]}{t.h2[1]}{t.h2[2]}
         </h2>
       </Reveal>

@@ -113,7 +113,6 @@ const T: Copy<{
   plot: string;
   screenTitle: string;
   box: string;
-  eyebrow: string;
   h3: [string, string, string];
   body: string;
   alt: string;
@@ -123,7 +122,6 @@ const T: Copy<{
     plot: "Plot",
     screenTitle: "Traceability",
     box: "Box",
-    eyebrow: "Traceability by the box",
     h3: ["Scan the box, know its ", "story", "."],
     body: "Every Collecta box carries a QR code. Scan it and you see who grew it, on which plot, what was applied and when, and how it traveled to your warehouse.",
     alt: "Collecta broccoli box with its label and traceability QR code",
@@ -133,7 +131,6 @@ const T: Copy<{
     plot: "Parcela",
     screenTitle: "Trazabilidad",
     box: "Caja",
-    eyebrow: "Trazabilidad por caja",
     h3: ["Escanea la caja, conoce su ", "historia", "."],
     body: "Cada caja de Collecta lleva un QR. Al escanearlo ves quién la cultivó, en qué parcela, qué se aplicó y cuándo, y cómo viajó hasta tu bodega.",
     alt: "Caja de brócoli Collecta con su etiqueta y código QR de trazabilidad",
@@ -354,10 +351,7 @@ export function TraceShowcase({ cta }: { cta: ReactNode }) {
       className="grid gap-12 lg:grid-cols-12 lg:items-start lg:gap-8"
     >
       <div className="relative z-10 lg:col-span-5 lg:pt-24">
-        <p className="eyebrow flex items-center gap-2">
-          {tx.eyebrow}
-        </p>
-        <h3 className="text-fluid-2xl mt-5 leading-[0.98] font-semibold tracking-[-0.04em]">
+        <h3 className="text-fluid-2xl leading-[0.98] font-semibold tracking-[-0.04em]">
           {tx.h3[0]}
           {tx.h3[1]}
           {tx.h3[2]}
