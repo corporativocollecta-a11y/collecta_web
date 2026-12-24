@@ -28,12 +28,19 @@
         <p id="lema">Del campo a la mesa · 16 países</p>
       </div>
     </div>
-    <div class="segmentado region" role="radiogroup" aria-label="Región">
+    <!-- Qué producto y de qué lugar: una frase que se lee y se cambia -->
+    <div class="frase" id="frase">
+      <button class="frase-boton" id="btnProducto" type="button" aria-expanded="false" aria-controls="catalogo" title="Cambiar de producto"><i id="puntoProducto"></i><span id="nombreProducto">Jitomate</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <span class="frase-en">en</span>
+      <select class="frase-boton" id="lugar" aria-label="Lugar"></select>
+    </div>
+    <!-- Controles anteriores de región y país: siguen siendo la fuente del estado (los maneja #lugar) -->
+    <div class="segmentado region" role="radiogroup" aria-label="Región" hidden>
       <label><input type="radio" name="region" value="mx" checked>México</label>
       <label><input type="radio" name="region" value="latam">Latinoamérica</label>
       <label><input type="radio" name="region" value="global">Mundo</label>
     </div>
-    <select id="paisSub" class="selector-pais" aria-label="Ver un país por regiones">
+    <select id="paisSub" class="selector-pais" aria-label="Ver un país por regiones" hidden>
       <option value="">Ver país…</option>
     </select>
     <div class="aviso" title="Fuentes oficiales integradas">Cargando fuentes…</div>
@@ -44,6 +51,8 @@
       </button>
       <!-- En pantallas angostas estas opciones se agrupan en el menú "⋯" -->
       <div class="menu-acciones" id="menuAcciones">
+        <button class="boton-icono solo-mx" data-ir-tab="resumen" type="button" aria-label="Todos los productos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button class="boton-icono solo-mx" data-ir-tab="simulador" type="button" aria-label="Simular un cambio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
         <a class="boton-texto" href="https://claude.ai/artifact/AEdv1SihS4c8QHg84TNuUF" target="_blank" rel="noopener">Reporte 2025</a>
         <button class="boton-icono" id="btnRecorrido" type="button" aria-label="Modo presentación" title="Modo presentación">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17v11h-17zM12 16v4M8 20h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 8.2v4.6l4-2.3z" fill="currentColor"/></svg>
@@ -57,6 +66,7 @@
         <button class="boton-icono" id="btnEnlace" type="button" aria-label="Copiar enlace a esta vista" title="Copiar enlace a esta vista">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
+        <button class="boton-icono solo-mx" data-ir-tab="fuentes" type="button" aria-label="Fuentes y metodología"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9.5L19 9v10.5H5zM14.5 4.5V9H19M8.5 13h7M8.5 16.5h7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
         <button class="boton-icono" id="btnAyuda" type="button" aria-label="Cómo usar el mapa" title="Cómo usar el mapa">?</button>
         <button class="boton-icono" id="btnTema" type="button" aria-label="Cambiar tema" title="Cambiar tema">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
@@ -68,14 +78,21 @@
       </button>
     </nav>
   </header>
+  <!-- México: cuatro preguntas; cada una cambia el mapa y el panel. En las demás regiones siguen las pestañas del panel -->
+  <nav class="preguntas" id="preguntas" role="tablist" aria-label="Preguntas">
+    <button class="tab activo" data-tab="abasto" role="tab" aria-selected="true"><b>Abasto</b><span>¿Dónde sobra y dónde falta?</span></button>
+    <button class="tab" data-tab="precios" role="tab" aria-selected="false"><b>Precios</b><span>¿A cuánto se vende?</span></button>
+    <button class="tab" data-tab="exportar" role="tab" aria-selected="false"><b>Exportar</b><span>¿Conviene mandarlo fuera?</span></button>
+    <button class="tab" data-tab="viene" role="tab" aria-selected="false"><b>Lo que viene</b><span>¿Habrá más o menos oferta?</span></button>
+  </nav>
 
-  <main class="escenario">
+  <main class="escenario sin-catalogo">
     <div id="mapa" aria-label="Mapa de México"></div>
 
-    <aside class="catalogo" aria-label="Productos">
+    <aside class="catalogo" id="catalogo" aria-label="Productos">
       <div class="catalogo-cabeza">
         <span class="etq">Productos <span class="contador" id="contadorProductos"></span></span>
-        <button class="plegar" id="plegarCatalogo" type="button" aria-label="Ocultar productos" title="Ocultar productos">‹</button>
+        <button class="plegar" id="plegarCatalogo" type="button" aria-label="Cerrar la lista" title="Cerrar la lista">✕</button>
       </div>
       <label class="buscador">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -90,21 +107,17 @@
       <nav id="productos" class="lista-productos" aria-label="Lista de productos"></nav>
     </aside>
 
-    <button class="reabrir izq" id="abrirCatalogo" type="button">Productos ›</button>
     <button class="reabrir der" id="abrirPanel" type="button">‹ Análisis</button>
 
     <section class="titular" id="titular" aria-live="polite"></section>
 
-    <div class="controles-mapa" role="toolbar" aria-label="Capas del mapa">
+    <button class="boton-capas" id="btnCapas" type="button" aria-expanded="false" aria-controls="capas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5zM4 12.5l8 4.2 8-4.2M4 16.3l8 4.2 8-4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Capas</button>
+    <div class="controles-mapa" id="capas" role="toolbar" aria-label="Capas del mapa">
       <div class="segmentado" id="ctrlNivel" role="radiogroup" aria-label="Nivel geográfico">
         <label><input type="radio" name="nivel" value="estatal" checked>Estados</label>
         <label><input type="radio" name="nivel" value="municipal">Municipios</label>
       </div>
       <div id="ctrlEstatal" class="grupo-capas">
-        <select id="metricaMx" aria-label="Colorear estados por">
-          <option value="auto">Autosuficiencia</option>
-          <option value="oferta">Oferta por venir (SIAP)</option>
-        </select>
         <label class="interruptor" title="Rutas entre estados que calcula el modelo; no son embarques observados"><input type="checkbox" id="verFlujos"><span></span>Rutas estimadas</label>
         <label class="interruptor" title="Demanda que el modelo no alcanza a cubrir con producción nacional; no es la importación oficial"><input type="checkbox" id="verImport"><span></span>Faltante estimado</label>
         <label class="interruptor" title="Rutas estado de origen → central de abasto reportadas por el SNIIM"><input type="checkbox" id="verRed"><span></span>Red SNIIM</label>
@@ -158,6 +171,10 @@
         </button>
       </div>
       <div class="contenido">
+        <button class="volver-pregunta" id="volverPregunta" type="button" hidden>← Volver a las preguntas</button>
+        <div id="tab-abasto" class="pestana"></div>
+        <div id="tab-precios" class="pestana"></div>
+        <div id="tab-viene" class="pestana"></div>
         <div id="tab-resumen" class="pestana activo"></div>
         <div id="tab-balance" class="pestana"></div>
         <div id="tab-exportar" class="pestana"></div>
@@ -174,12 +191,12 @@
       <span class="etq">Guía rápida</span>
       <h2 id="guiaTitulo">Cómo leer este mapa</h2>
       <ol>
-        <li><b>Elige un producto</b> en la lista de la izquierda. Puedes buscarlo o filtrar frutas, hortalizas y granos.</li>
-        <li><b>Lee el mapa.</b> El color de cada estado dice si su producción alcanza para su población (naranja: le falta; gris: le alcanza; azul: le sobra). Activa <i>Volumen</i> para ver cuánto produce, o cambia a <i>Municipios</i> para ver 2,475 municipios.</li>
-        <li><b>Haz clic en un estado o municipio</b> para ver quién lo abastece, a dónde envía su excedente y qué produce.</li>
-        <li><b>Usa el Simulador</b> para probar sequías, rutas directas o menos intermediación, y ver el efecto en el precio.</li>
+        <li><b>Arma la frase.</b> Arriba eliges el producto y el lugar: jitomate en México, limón en Michoacán.</li>
+        <li><b>Escoge una pregunta.</b> Abasto, Precios, Exportar o Lo que viene. El mapa y el panel contestan juntos.</li>
+        <li><b>Toca un estado</b> para contestar la misma pregunta en ese lugar. Con la misma frase regresas a México.</li>
+        <li><b>Abre el detalle</b> solo si lo necesitas: está abajo de cada respuesta, por temas. En ⋯ están todos los productos, el simulador y las fuentes.</li>
       </ol>
-      <p class="sub">Con <i>Ver país</i> abres 24 países por estados o regiones; con <i>Latinoamérica</i> y <i>Mundo</i>, la comparación internacional de FAOSTAT. Los paneles se ocultan con ‹ › para dejar el mapa completo. Todas las cifras vienen de fuentes oficiales.</p>
+      <p class="sub">En el lugar también puedes escoger 24 países, Latinoamérica y el mundo. Las rutas y los municipios están en Capas. Todas las cifras vienen de fuentes oficiales.</p>
       <button class="boton-primario" id="cerrarGuia" type="button">Empezar</button>
     </div>
   </div>

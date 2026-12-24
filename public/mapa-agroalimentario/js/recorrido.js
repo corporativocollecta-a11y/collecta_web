@@ -43,10 +43,10 @@
       en: ["Billions outside the United States",
         "Germany, the UK, France and the Netherlands buy hundreds of millions to billions of dollars of products Mexico leads in, and buy almost nothing from Mexico. In tomatoes alone, Germany imports US$1.73 billion from other suppliers."] },
     { vista: "v=mx&p=esparrago&n=mun&mm=sequia&t=balance", abrir: "sequia",
-      es: ["La sequía ya toca la cosecha",
-        "Cruzamos el Monitor de Sequía de CONAGUA con la producción de cada municipio: 52% del espárrago y una cuarta parte del limón, la cebolla y el plátano se cultivan hoy en municipios con sequía moderada o peor."],
-      en: ["Drought already reaches the harvest",
-        "We crossed CONAGUA's Drought Monitor with each municipality's production: 52% of asparagus and a quarter of limes, onions and bananas are grown today in municipalities with moderate or worse drought."] }
+      es: ["La sequía, contra la cosecha",
+        "Cruzamos el Monitor de Sequía de CONAGUA con la producción de cada municipio: así se ve qué parte de cada cosecha está en riesgo y en qué lugar. El dato de hoy para el espárrago está en el panel."],
+      en: ["Drought against the harvest",
+        "We crossed CONAGUA's Drought Monitor with each municipality's production: it shows how much of each harvest is at risk and where. Today's figure for asparagus is in the panel."] }
   ];
   const TXT = {
     es: { etq: "Presentación", ant: "Anterior", sig: "Siguiente", fin: "Terminar", salir: "Salir de la presentación", reporte: "Reporte completo", ayuda: "← → para avanzar · Esc para salir" },

@@ -52,6 +52,9 @@
     if (s == null) return t.sin;
     return s >= 0.15 ? t.gran : s >= 0.05 ? t.exc : s > -0.05 ? t.neutro : s > -0.15 ? t.med : t.def;
   }
+  // Señal del estado (cambio contra los dos años anteriores) o null si no hay base suficiente
+  const senalEstado = (k, id) => { const p = A()?.productos?.[k], reg = p?.estados?.[id]; return reg ? senal(reg, p.perenne, MIN_HA_ESTADO, 1000) : null; };
+  const corte = () => A()?.corte ?? "";
   const leyendaHTML = k => `<h4>Oferta por venir vs. ${A().anio - 2}–${A().anio - 1}: ${window.PRODUCTOS?.[k]?.nombre ?? k}</h4>` +
     [["+15% o más (mucha más oferta)", 0.2], ["+5% a +15%", 0.1], ["Similar (±5%)", 0], ["−5% a −15%", -0.1], ["−15% o menos (mucha menos oferta)", -0.2], ["Sin señal", null]]
       .map(([t, s]) => { const T = window.Paleta.tokens(); const c = s == null ? T.sin : s >= 0.15 ? T.gran : s >= 0.05 ? T.exc : s > -0.05 ? T.neutro : s > -0.15 ? T.med : T.def;
@@ -86,7 +89,7 @@
       </table></div>
       <p class="sub">SIAP, Avance de Siembras y Cosechas, situación al ${A().corte} contra el promedio de los dos años anteriores al mismo corte (ciclos otoño-invierno y primavera-verano más perennes; riego y temporal). ${pe
         ? "En perennes la señal es la producción acumulada a la fecha."
-        : "La superficie por cosechar (sembrada − cosechada − siniestrada) es lo que falta por salir al mercado en los próximos meses; lo ya cosechado a la fecha puede ir arriba aunque falte menos por cosechar (la cosecha se adelantó)."} Sin señal cuando la base es muy chica (menos de ${MIN_HA} ha por cosechar o ${fmt(MIN_T)} t). Mide oferta, no anticipa precios: en una prueba con 2019–2026 esta señal no anticipó el precio de mayoreo en Estados Unidos. No considera rendimientos, clima ni demanda. En el mapa, elige <i>Oferta por venir</i> para verlo por estado.</p>
+        : "La superficie por cosechar (sembrada − cosechada − siniestrada) es lo que falta por salir al mercado en los próximos meses; lo ya cosechado a la fecha puede ir arriba aunque falte menos por cosechar (la cosecha se adelantó)."} Sin señal cuando la base es muy chica (menos de ${MIN_HA} ha por cosechar o ${fmt(MIN_T)} t). Mide oferta, no anticipa precios: en una prueba con 2019–2026 esta señal no anticipó el precio de mayoreo en Estados Unidos. No considera rendimientos, clima ni demanda. En el mapa, elige <i>Lo que viene</i> para verlo por estado.</p>
       ${R.p.excluidos?.length ? `<p class="sub">No entran al total nacional ${R.p.excluidos.map(nombreEstado).join(", ")}: en algún año su avance registra más cosecha o superficie de la que el estado produce en todo el año (probable error de captura del SIAP).</p>` : ""}`;
   }
   function resumen(k) {
@@ -108,9 +111,9 @@
         <h3>Lo que viene en los próximos meses</h3>
         ${mas.length ? `<p class="sub"><b>Más oferta que en años anteriores</b></p><div class="chips-alerta">${mas.map(chip).join("")}</div>` : ""}
         ${menos.length ? `<p class="sub"><b>Menos oferta que en años anteriores</b></p><div class="chips-alerta">${menos.map(chip).join("")}</div>` : ""}
-        <p class="sub">Cíclicos: superficie sembrada que falta por cosechar; perennes: producción a la fecha; contra ${base()} al mismo corte. Detalle por estado en la pestaña Producto.</p>
+        <p class="sub">Cíclicos: superficie sembrada que falta por cosechar; perennes: producción a la fecha; contra ${base()} al mismo corte. Detalle por estado en Lo que viene.</p>
       </div>`;
   }
 
-  window.Alerta = { cargar, calcular, html, resumen, tableroHTML, colorEstado, leyendaHTML, disponible: k => !!A()?.productos?.[k] };
+  window.Alerta = { cargar, calcular, html, resumen, tableroHTML, colorEstado, senalEstado, corte, leyendaHTML, disponible: k => !!A()?.productos?.[k] };
 })();

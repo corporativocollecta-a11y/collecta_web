@@ -48,6 +48,34 @@
         <line class="guia" x1="${xy[u][0]}" x2="${xy[u][0]}" y1="${T - 8}" y2="${H - EJE}"/><circle cx="${xy[u][0]}" cy="${xy[u][1]}" r="4.5"/>
       </svg></figure>`;
   }
+  // Columnas por mes (12 valores); se resalta el mes más alto
+  function meses(titulo, serie, textos) {
+    const mx = Math.max(...serie) || 1, i = serie.indexOf(mx);
+    return `<figure class="resp-graf"><figcaption>${titulo}</figcaption><div class="resp-meses" translate="no" role="img" aria-label="${tx("Mes más alto", "Highest month")}: ${(en() ? MES_EN : MES)[i]}">${serie.map((v, j) =>
+      `<span class="${j === i ? "alto" : ""}" title="${(en() ? MES_EN : MES)[j]}: ${textos[j]}"><i style="height:${Math.max(2, v / mx * 100).toFixed(0)}%"></i>${(en() ? MES_EN : MES)[j]}</span>`).join("")}</div></figure>`;
+  }
+
+  // Lista corta de estados con uno o dos lados (les falta / les sobra). lados: [[título, [[id, nombre, valor, texto, color]]]]
+  const lado = {};
+  function ranking(id, lados) {
+    lados = lados.filter(l => l[1].length);
+    if (!lados.length) return "";
+    const act = Math.min(lado[id] ?? 0, lados.length - 1);
+    return `<div class="ranking" data-ranking="${id}"><div class="rank-lados" role="group">${lados.length > 1 ? lados.map(([t], i) => `<button type="button" data-lado="${i}" aria-pressed="${i === act}">${t}</button>`).join("") : `<b>${lados[0][0]}</b>`}</div>${lados.map(([, filas], i) => {
+      const mx = Math.max(...filas.map(f => Math.abs(f[2]))) || 1;
+      return `<div class="rank-filas"${i === act ? "" : " hidden"}>${filas.slice(0, 5).map(([fid, n, v, t, c]) => `<button type="button" data-estado="${fid}"><span>${n}</span><i><em style="width:${Math.max(2, Math.abs(v) / mx * 100).toFixed(0)}%;background:${c}"></em></i><b>${t}</b></button>`).join("")}</div>`; }).join("")}</div>`;
+  }
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest?.("[data-lado]"), r = b?.closest(".ranking");
+    if (!r) return;
+    lado[r.dataset.ranking] = +b.dataset.lado;
+    r.querySelectorAll("[data-lado]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    r.querySelectorAll(".rank-filas").forEach((x, i) => { x.hidden = i !== +b.dataset.lado; });
+  });
+
+  // Leyenda de una línea: título, tira de colores con sus rangos y qué significa cada extremo
+  const tira = (titulo, tramos, izq, der, pie = "") => `<h4>${titulo}</h4><div class="tira">${tramos.map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("")}</div><div class="tira-ext"><span>${izq}</span><span>${der}</span></div>${pie}`;
+
   function leer(ev) {
     const f = ev.target.closest?.("[data-resp-linea]"), svg = f?.querySelector("svg");
     if (!svg || !svg.contains(ev.target)) return;
@@ -64,5 +92,5 @@
     const h = secciones.filter(s => s && s.trim()).join("");
     return h ? `<div class="tema"><h3 class="tema-titulo">${titulo}</h3>${h}</div>` : "";
   }
-  window.Respuesta = { bloque, barras, linea, tema };
+  window.Respuesta = { bloque, barras, linea, meses, ranking, tira, tema, mes: i => (en() ? MES_EN : MES)[i], fecha };
 })();

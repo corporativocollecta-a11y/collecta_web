@@ -48,7 +48,7 @@
     return (cache = {
       sin: v("--c-sin"), def: v("--c-def"), med: v("--c-med"), auto: v("--c-auto"), exc: v("--c-exc"), gran: v("--c-gran"),
       neutro: v("--c-neutro"), i4: v("--c-imp-alta"), borde: v("--c-borde"), sel: v("--c-sel"), importa: v("--c-importa"),
-      ruta: v("--c-ruta")
+      ruta: v("--c-ruta"), e: [1, 2, 3, 4, 5].map(i => v("--c-e" + i))   // e = escala de una sola dirección (azules)
     });
   };
   const refrescar = () => { cache = null; };

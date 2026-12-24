@@ -103,7 +103,8 @@
 
   let activo = false;
   const originales = new WeakMap();
-  function traducirNodo(n) {
+  // profundo = false: solo este nodo (el recorrido de abajo ya pasa por cada descendiente una vez)
+  function traducirNodo(n, profundo = true) {
     if (n.nodeType === 3) {
       if (n.parentElement?.closest("script,style,[translate=no]")) return;
       const orig = originales.get(n) ?? n.nodeValue;
@@ -119,9 +120,10 @@
       const en = traducir(v);
       if (en != null) { n.dataset["es" + a.replace("-", "")] ??= v; n.setAttribute(a, en); }
     });
+    if (!profundo) return;
     const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
     let x;
-    while ((x = w.nextNode())) if (x !== n) traducirNodo(x);
+    while ((x = w.nextNode())) if (x !== n) traducirNodo(x, false);
   }
   // Una sola reescritura por nodo: se evita el ciclo observador → cambio → observador
   // En una pestaña oculta el navegador no ejecuta requestAnimationFrame: ahí se usa un temporizador

@@ -776,9 +776,9 @@
     const b = ev.target.closest?.("[data-gfr-solo]");
     if (b) abrir(b.dataset.gfrSolo, "frontera");
   });
-  // Precio semanal en la frontera del producto (variedad y cruces de omisión) para la gráfica de la respuesta de Exportar
-  function semanalFrontera(k) {
-    usar("frontera");
+  // Precio semanal del producto (variedad de omisión) para las gráficas de las respuestas: frontera o mayoreo en México
+  function semanal(fuente, k) {
+    usar(fuente);
     const b = D()?.productos?.[k];
     if (!b) return null;
     const v = b.variantes?.[b.varOmision ?? 0] ?? b, A = v.anio ?? b.anio ?? D().anio, f = v.kgEmpaque ? 1 / v.kgEmpaque : 1, g = new Map();
@@ -786,7 +786,7 @@
     const nombre = v.nombre ? varNombre(v) : mercanciaTxt(v.mercancia ? v : b, k);
     return { anio: A, kg: !!v.kgEmpaque, mixto: !!b.mixto, nombre, pts: [...g.values()].map(d => [d[0][0], d.reduce((t, x) => t + x[1], 0) / d.length]) };
   }
-  window.Graficos = { semanalFrontera, disponible: k => (usar("frontera"), disponible(k)), fronteraHTML, fronteraResumen, listaSoloPrecioHTML,
+  window.Graficos = { semanalFrontera: k => semanal("frontera", k), semanalMayoreo: k => semanal("mayoreo", k), disponible: k => (usar("frontera"), disponible(k)), fronteraHTML, fronteraResumen, listaSoloPrecioHTML,
     disponibleMayoreo, mayoreoHTML, mayoreoResumen, disponibleEua, euaHTML, euaResumen,
     disponibleOrigen, origenHTML, origenResumen, disponibleConsumidor, consumidorHTML, consumidorResumen, cadenaHTML, resumenCadena, abrir };
 })();

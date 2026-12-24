@@ -22,7 +22,7 @@
     nivel: "estatal",      // "estatal" | "municipal"
     municipio: null,       // CVEGEO seleccionado
     metricaMun: "produccion",
-    metricaMx: "auto",     // color de los estados de México: autosuficiencia u oferta por venir (alerta SIAP)
+    pregunta: "abasto",    // México: "abasto" | "precios" | "exportar" | "viene"; decide el color del mapa y el panel
     mercado: null,         // país comprador (M49) abierto en la pestaña Exportar (vista por mercado de destino)
     escenarios: {} // por producto
   };
@@ -42,12 +42,12 @@
   function encuadrar(animar = false) {
     const ancho = window.innerWidth > 900;
     const esc = document.querySelector(".escenario"), caja = esc.getBoundingClientRect();
-    const izq = ancho && !esc.classList.contains("sin-catalogo") ? document.querySelector(".catalogo").getBoundingClientRect().right - caja.left + 20 : 16;
+    const izq = 16;   // la lista de productos se abre encima del mapa, no le quita lugar
     const der = ancho && !esc.classList.contains("sin-panel") ? caja.right - document.querySelector(".panel").getBoundingClientRect().left + 20 : 16;
     // Arriba: barra de capas y titular; en móvil, abajo: la hoja del panel
     const tit = document.getElementById("titular").getBoundingClientRect();
-    const arriba = Math.max(60, tit.height ? tit.bottom - caja.top - (ancho ? 40 : 0) : 150);
-    const abajo = ancho ? 16 : (document.querySelector(".panel")?.getBoundingClientRect().height ?? 0) + 12;
+    const arriba = Math.max(60, tit.height ? tit.bottom - caja.top - (ancho ? 40 : 0) : 0);
+    const abajo = ancho ? 16 : (document.querySelector(".panel")?.offsetHeight ?? 0) + (estado.region === "mx" ? document.getElementById("leyenda").offsetHeight + 6 : 0) + 12;
     mapa.stop();
     mapa.fitBounds(estado.region === "latam" ? LATINOAMERICA : estado.region === "global" ? MUNDO : estado.region === "sub" ? Subnacional.datos().limites : MEXICO, { paddingTopLeft: [izq, arriba], paddingBottomRight: [der, abajo], animate: animar });
   }
@@ -126,13 +126,53 @@
       (falta ? fila(Paleta.tokens().sel, "Faltante estimado por el modelo") +
         `<div class="fila pie">Importación oficial: ${fmtT(res.nacional.importacionReportada ?? 0)}</div>` : "");
   }
+  // Mayoreo 2025 del estado: promedio de sus centrales con cotizaciones suficientes (null si no tiene)
+  const precioEstado = (k, id) => {
+    const P = window.PRECIOS_SNIIM, m = Object.entries(P?.productos?.[k]?.mercados ?? {}).filter(([c, [, n]]) => P.centrales[c]?.estado === id && n >= 20);
+    return m.length ? m.reduce((t, [, [p]]) => t + p, 0) / m.length : null;
+  };
+  // Parte del valor exportado de los últimos 12 meses que registra cada estado (Secretaría de Economía)
+  let partesCache = {};
+  function partesExportacion(k) {
+    const p = window.ORIGEN_EXPORTACION?.productos?.[k];
+    if (!p) return null;
+    if (partesCache[k]) return partesCache[k];
+    const ms = Object.keys(p).sort().slice(-12), out = {};
+    ms.forEach(m => Object.entries(p[m]).forEach(([e, v]) => { out[e] = (out[e] ?? 0) + v / ms.length; }));
+    return (partesCache[k] = { partes: out, desde: ms[0], hasta: ms.at(-1) });
+  }
+  const signo = s => (s > 0 ? "+" : s < 0 ? "−" : "±") + Math.abs(Math.round(s * 100)) + "%";
+  // Color y texto de un estado según la pregunta activa
+  function datoPregunta(f) {
+    const t = Paleta.tokens(), k = res.clave, q = preguntaMapa();
+    if (q === "precios") {
+      const p = precioEstado(k, f.id), nal = window.PRECIOS_SNIIM?.productos?.[k]?.precio;
+      if (p == null || !nal) return [t.sin, "Sin central con precio"];
+      const r = p / nal;
+      return [r > 1.2 ? t.def : r > 1.05 ? t.med : r >= 0.95 ? t.neutro : r >= 0.8 ? t.exc : t.gran, `Mayoreo 2025: ${mxn(p)} el kilo (${signo(r - 1)} contra el país)`];
+    }
+    if (q === "exportar") {
+      const s = partesExportacion(k)?.partes[f.id];
+      return s >= 0.001 ? [t.e[s < 0.02 ? 0 : s < 0.05 ? 1 : s < 0.15 ? 2 : s < 0.3 ? 3 : 4], `${pctFino(s)} del valor exportado`] : [t.sin, "Sin exportación registrada"];
+    }
+    if (q === "viene") {
+      const s = window.Alerta?.senalEstado(k, f.id);
+      return s == null ? [t.sin, "Sin señal suficiente"] : [Alerta.colorEstado(k, f.id), `Oferta por venir: ${signo(s)}`];
+    }
+    return [colorAutosuf(f.autosuf), `Cubre ${f.autosuf >= 2 ? vecesTxt(f.autosuf) : pctFino(f.autosuf)} su consumo`.replace(/(%) su/, "$1 de su")];
+  }
+  // Todos los productos, Simulador y Fuentes se leen sobre el mapa de abasto
+  const preguntaMapa = () => ["resumen", "simulador", "fuentes"].includes(tabActiva()) ? "abasto" : estado.pregunta;
   function dibujarLeyenda() {
-    const rangos = [["Sin producción relevante", 0], ["< 50% de su demanda", 0.3], ["50–99%", 0.7],
-      ["Autosuficiente (1–2×)", 1.5], ["Excedentario (2–10×)", 5], ["Gran abastecedor (>10×)", 20]];
-    document.getElementById("leyenda").innerHTML =
-      `<h4>Autosuficiencia: ${res.producto.nombre}</h4>` +
-      rangos.map(([t, v]) => `<div class="fila"><span class="sw" style="background:${colorAutosuf(v)}"></span>${t}</div>`).join("") +
-      `<div class="fila pie">${verVolumen() ? "Círculo = volumen producido · " : ""}SIAP ${window.PRODUCCION_SIAP?.anio ?? ""}</div>` + leyendaRutas() +
+    const t = Paleta.tokens(), q = preguntaMapa(), nom = res.producto.nombre;
+    const sin = x => `<div class="fila"><span class="sw" style="background:${t.sin}"></span>${x}</div>`;
+    const L_ = {
+      abasto: () => Respuesta.tira("Cuánto de su consumo cubre cada estado", [["< 50%", t.def], ["50–99%", t.med], ["1–2×", t.auto], ["2–10×", t.exc], ["> 10×", t.gran]], "Le falta", "Le sobra"),
+      precios: () => Respuesta.tira("Mayoreo 2025 contra el promedio nacional", [["> +20%", t.def], ["+5 a 20%", t.med], ["±5%", t.neutro], ["−5 a 20%", t.exc], ["< −20%", t.gran]], "Más caro", "Más barato", sin("Sin central con precio")),
+      exportar: () => Respuesta.tira("Parte de la exportación, por valor", [["< 2%", t.e[0]], ["2–5%", t.e[1]], ["5–15%", t.e[2]], ["15–30%", t.e[3]], ["> 30%", t.e[4]]], "Poca", "Mucha", sin("Sin exportación registrada")),
+      viene: () => Respuesta.tira("Oferta por venir contra los dos años anteriores", [["< −15%", t.def], ["−5 a 15%", t.med], ["±5%", t.neutro], ["+5 a 15%", t.exc], ["> +15%", t.gran]], "Menos", "Más", sin("Sin señal suficiente"))
+    };
+    document.getElementById("leyenda").innerHTML = L_[q]() + (verVolumen() ? `<div class="fila pie">Círculo = volumen producido</div>` : "") + leyendaRutas() +
       (document.getElementById("verRed").checked && Precios.disponible(res.clave) ? capaPrecios.leyendaHTML() : "");
   }
 
@@ -223,16 +263,15 @@
 
     const T = Paleta.tokens();
     const porId = Object.fromEntries(res.filas.map(f => [f.id, f]));
-    const tip = f => `<b>${f.nombre}</b><br>Producción: ${fmtT(f.prod)}${f.estimado ? " (est.)" : ""}<br>
+    const tip = f => `<b>${f.nombre}</b><br><b>${datoPregunta(f)[1]}</b><br>Producción: ${fmtT(f.prod)}${f.estimado ? " (est.)" : ""}<br>
         Demanda local: ${fmtT(f.demanda)}<br>Autosuficiencia: ${f.autosuf >= 10 ? f.autosuf.toFixed(0) + "×" : pct(f.autosuf)}<br>
         Abastece a ${fmtP(f.personas)} personas`;
-    const clicEntidad = id => { estado.entidad = id; estado.entidadElegida = true; estado.municipio = null; if (document.querySelector(".tab.activo")?.dataset.tab !== "exportar") activarTab("entidad"); render(); abrirHoja(); };
+    const clicEntidad = id => elegirEstado(estado.entidadElegida && estado.entidad === id ? null : id);
     const geo = window.GEO_SUB?.MX;
     if (!geo) Paleta.geoRegiones("MX").then(() => { if (estado.region === "mx" && estado.nivel === "estatal") dibujarMapa(); }).catch(() => {});
     const conPrecios = document.getElementById("verRed").checked && Precios.disponible(res.clave);
-    const porOferta = estado.metricaMx === "oferta" && window.Alerta?.disponible(res.clave);
     if (geo) Paleta.coropletas(mapa, capaTerritorios, geo, {
-      color: id => porOferta ? Alerta.colorEstado(res.clave, id) ?? Paleta.tokens().sin : porId[id] ? colorAutosuf(porId[id].autosuf) : null, seleccionado: estado.entidad,
+      color: id => porId[id] ? datoPregunta(porId[id])[0] : null, seleccionado: estado.entidadElegida ? estado.entidad : null,
       tooltip: id => tip(porId[id]), clic: clicEntidad
     });
 
@@ -258,18 +297,17 @@
       if (geo) { if (verVolumen() && f.prod > 0) Paleta.volumen(capaBurbujas, f.lat, f.lon, r); return; }
       L.circleMarker([f.lat, f.lon], {
         radius: r, color: f.id === estado.entidad ? T.sel : T.borde, weight: f.id === estado.entidad ? 3 : 1.2,
-        fillColor: colorAutosuf(f.autosuf), fillOpacity: conPrecios ? 0.35 : 0.85
+        fillColor: datoPregunta(f)[0], fillOpacity: conPrecios ? 0.35 : 0.85
       }).bindTooltip(tip(f)).on("click", () => clicEntidad(f.id)).addTo(capaBurbujas);
     });
     dibujarLeyenda();
-    if (porOferta) document.getElementById("leyenda").innerHTML = Alerta.leyendaHTML(res.clave) + leyendaRutas();
   }
 
   // ---------- Secciones plegables y utilidades de los paneles ----------
   const S = (id, html, resumen, op) => Seccion.envolver(id, html, resumen, op);
   const AUTO = '<span data-auto>Cargando la serie…</span>';   // js/historia.js lo llena al cargar la serie
   // 99.97% no se redondea a "100.0%": si no es el total, se queda en 99.9%
-  const pctFino = s => s >= 1 ? pct(s) : s > 0.99 ? (Math.floor(s * 1000) / 10).toFixed(1) + "%" : s < 0.01 ? (s * 100).toFixed(1) + "%" : pct(s);
+  const pctFino = s => s > 0 && s < 0.001 ? "<0.1%" : s >= 1 ? pct(s) : s > 0.99 ? (Math.floor(s * 1000) / 10).toFixed(1) + "%" : s < 0.01 ? (s * 100).toFixed(1) + "%" : pct(s);
   const barras = obj => Object.entries(obj ?? {}).map(([pais, s]) =>
     `<div class="barra-h"><span class="n">${pais}</span><span class="b"><i style="width:${s * 100}%"></i></span><span class="x">${pctFino(s)}</span></div>`).join("");
   const usd = v => v >= 1e9 ? `US$${(v / 1e9).toFixed(2)} mil M` : v >= 1e6 ? `US$${fmt(v / 1e6)} M` : `US$${fmt(v / 1e3)} mil`;
@@ -310,7 +348,8 @@
     const dest = Object.entries(p.destinos ?? {}).sort((a, b) => b[1] - a[1]), d1 = dest[0];
     const parte = n.produccion > 0 ? p.exportacion / n.produccion : 0, anio = window.PRECIOS_EUA?.anio ?? "";
     let titulo, sub, cifras;
-    const sale = noCuadra(res) ? [fmtT(p.exportacion), "se exportan al año"] : [pct(parte), "de la cosecha se exporta"];
+    const suya = estado.entidadElegida && f ? partesExportacion(k)?.partes[f.id] ?? 0 : null;
+    const sale = suya != null && window.ORIGEN_EXPORTACION ? [pctFino(suya), "de la exportación sale de aquí"] : noCuadra(res) ? [fmtT(p.exportacion), "se exportan al año"] : [pct(parte), "de la cosecha se exporta"];
     const distinto = window.Paleta.exportarNoComparable[k];
     if (exp && nac && !distinto) {
       const d = exp.neto - nac.n;
@@ -417,19 +456,14 @@
           (población: ${fmtP(n.pobTotal)}); después de exportar alcanza para <b>${fmtP(n.personasTrasExport)}</b>.</div></div>
       </div>
       ${nota}`;
-    const detalle = Respuesta.tema("Precios",
-        S("precios", Precios.balanceHTML(res), Precios.resumen(res)),
-        window.Graficos?.disponibleMayoreo(res.clave) ? S("mayoreo_diario", Graficos.mayoreoHTML(res.clave), Graficos.mayoreoResumen(res.clave)) : "",
-        window.PronosticoSNIIM && window.PRECIOS_SNIIM?.productos?.[res.clave] ? S("pronostico_mx", `<h3>Pronóstico de 8 semanas en las centrales <span class="tag ok">SNIIM</span></h3>${PronosticoSNIIM.marca(res.clave)}`, AUTO) : "",
-        window.Granos?.esGrano(res.clave) && Granos.tienePrecio(res.clave) ? S("granos_precio", `<h3>Precio internacional contra el nacional <span class="tag ok">Banco Mundial</span></h3>${Granos.precioHTML(res.clave)}`, Granos.resumenPrecio(res.clave)) : "",
-        window.Costos?.disponible(res.clave) ? S("costos", `<h3>Costo de producción contra precio al productor <span class="tag ok">FIRA · SIAP</span></h3>${Costos.html(res.clave)}`, Costos.resumen(res.clave)) : "") +
-      Respuesta.tema("Lo que viene",
-        window.Alerta?.disponible(res.clave) ? S("alerta", `<h3>Siembras y cosechas: alerta de oferta <span class="tag ok">SIAP</span></h3>${Alerta.html(res.clave)}`, Alerta.resumen(res.clave)) : "",
-        S("estacionalidad", Estacionalidad.balanceHTML(res, escenario()), Estacionalidad.resumen(res)),
-        window.Clima?.disponible(res.clave) ? S("clima", `<h3>Helada y lluvia fuerte en los próximos días <span class="tag ok">SMN</span></h3>${Clima.html(res.clave)}`, Clima.resumen(res.clave)) : "",
-        window.Sequia ? S("sequia", Sequia.balanceHTML(res.clave, res.producto.nombre), Sequia.resumen(res.clave)) : "",
-        window.Siniestros?.disponible(res.clave) ? S("siniestros", `<h3>Pérdidas por siniestro en diez años <span class="tag ok">SIAP</span></h3>${Siniestros.html(res.clave)}`, Siniestros.resumen(res.clave)) : "") +
-      Respuesta.tema("Producción y abasto",
+    if (!estado.entidadElegida && !estado.municipio) {
+      const orden = res.filas.map(f => ({ f, x: f.prod - f.demanda })).sort((a, b) => a.x - b.x), fila = ({ f, x }) => [f.id, f.nombre, x, fmtT(Math.abs(x)), f.autosuf < 0.5 ? "var(--c-def)" : f.autosuf >= 1 && f.autosuf < 2 ? "var(--suave)" : colorAutosuf(f.autosuf)];
+      const cont = document.getElementById("tab-abasto");
+      cont.innerHTML = `
+      ${respuestaProducto(res)}
+      ${p.nota ? `<div class="nota">${p.nota}</div>` : ""}
+      ${Respuesta.ranking("abasto", [["Les falta", orden.filter(z => z.x < 0).map(fila)], ["Les sobra", orden.filter(z => z.x > 0).reverse().map(fila)]])}
+      ${Respuesta.tema("Producción y abasto",
         S("entidades", `<h3>Principales entidades productoras</h3>
       <table>
         <tr><th>Entidad</th><th class="num">Producción</th><th class="num">Abastece a</th><th class="num">Veces su población</th></tr>
@@ -446,24 +480,115 @@
         origen1 ? S("importaciones", `<h3>Origen de las importaciones</h3>${barras(p.origenes)}`, `Primer origen: ${origen1[0]}, ${pctFino(origen1[1])} del volumen importado`) : "",
         window.OfertaGlobal && window.GLOBAL?.productos?.[res.clave] ? S("mundo_mx", `<h3>México en la oferta mundial <span class="tag ok">FAOSTAT</span></h3>${OfertaGlobal.marca(res.clave, "mx")}`,
         "De dónde importa, a dónde vende y qué rutas serían más cortas") : "",
-        window.Historia && res.clave !== "arandano" ? S("historia", `<h3>México en diez años <span class="tag ok">FAOSTAT</span></h3><p class="sub">Cifras de FAOSTAT (hasta 2024) para comparar con otros países: pueden diferir del SIAP y de la estadística de comercio 2025 que usa el resto del panel.${/^maiz_/.test(res.clave) ? " Maíz grano, blanco y amarillo juntos (FAOSTAT no los separa)." : ""}</p>${Historia.marca("pais", /^maiz_/.test(res.clave) ? "maiz" : res.clave, { pais: "484", titulo: "" })}`, AUTO) : "") +
-      Respuesta.tema("Fuentes y supuestos", S("calculo", calculo, `Consumo usado, fuentes y lo que hace el modelo`));
-    document.getElementById("tab-balance").innerHTML = `
-      <h2>${p.nombre}</h2>
-      ${respuestaProducto(res)}
-      ${window.AlertasPrecio ? AlertasPrecio.productoHTML(res.clave) : ""}
-      ${p.nota ? `<div class="nota">${p.nota}</div>` : ""}
-      ${detalle}`;
-    enlazarFilas("#tab-balance");
-    document.querySelectorAll('#tab-balance details[data-sec="alerta"] tr.clic[data-id]').forEach(tr => tr.onclick = () => {
-      estado.entidad = tr.dataset.id; estado.entidadElegida = true; estado.metricaMx = "oferta"; document.getElementById("metricaMx").value = "oferta"; render();
-    });
+        window.Historia && res.clave !== "arandano" ? S("historia", `<h3>México en diez años <span class="tag ok">FAOSTAT</span></h3><p class="sub">Cifras de FAOSTAT (hasta 2024) para comparar con otros países: pueden diferir del SIAP y de la estadística de comercio 2025 que usa el resto del panel.${/^maiz_/.test(res.clave) ? " Maíz grano, blanco y amarillo juntos (FAOSTAT no los separa)." : ""}</p>${Historia.marca("pais", /^maiz_/.test(res.clave) ? "maiz" : res.clave, { pais: "484", titulo: "" })}`, AUTO) : "")}
+      ${Respuesta.tema("Probar y comprobar", S("simular", `<h3>Simular un cambio</h3><p class="sub">Prueba una sequía, menos exportación, rutas directas o menos intermediarios, y ve cómo cambia el abasto y el precio.</p><button class="btn" type="button" data-ir-tab="simulador">Abrir el simulador</button>`, "Sequía, exportación, rutas o intermediarios"),
+        S("calculo", calculo, `Consumo usado, fuentes y lo que hace el modelo`))}`;
+      enlazarPanel(cont);
+    }
+    renderPrecios(); renderViene();
+  }
+
+  // Enlaces comunes de los paneles por pregunta: estados, municipios, productos y accesos a otras vistas
+  function enlazarPanel(cont) {
+    cont.querySelectorAll("tr.clic[data-id], [data-estado]").forEach(x => x.onclick = () => elegirEstado(x.dataset.id ?? x.dataset.estado));
+    cont.querySelectorAll("tr.mun").forEach(tr => tr.onclick = () => { cambiarNivel("municipal"); seleccionarMunicipio(tr.dataset.cve, true); });
+    cont.querySelectorAll("tr.clic[data-prod]").forEach(tr => tr.onclick = () => seleccionarProducto(tr.dataset.prod));
+    cont.querySelectorAll("[data-ir-tab]").forEach(x => x.onclick = e => { e.preventDefault(); activarTab(x.dataset.irTab); });
+    cont.querySelectorAll("[data-volver-mx]").forEach(x => x.onclick = () => elegirEstado(null));
+    enlazarMercados(cont);
+  }
+  // Elegir un estado (o null para volver a México) sin cambiar de pregunta
+  function elegirEstado(id) {
+    estado.entidadElegida = id != null; if (id != null) estado.entidad = id;
+    estado.municipio = null;
+    if (!PREGUNTAS.includes(tabActiva())) activarTab(estado.pregunta);
+    render();
+    document.querySelector(".contenido").scrollTop = 0;
+    if (id != null) abrirHoja();
+  }
+  const cabezaEstado = f => `<div class="cabeza-estado"><span>Estás viendo <b>${f.nombre}</b></span><button class="btn" type="button" data-volver-mx>Volver a México</button></div>`;
+  const elegido = () => estado.entidadElegida ? res.filas.find(x => x.id === estado.entidad) : null;
+
+  // ---------- Pregunta: Precios ----------
+  function renderPrecios() {
+    const p = res.producto, k = res.clave, nom = p.nombre.toLowerCase(), f = elegido(), cont = document.getElementById("tab-precios");
+    const may = window.PRECIOS_SNIIM?.productos?.[k]?.precio, con = Precios.consumidor(k), anio = window.PRECIOS_SNIIM?.anio ?? "";
+    // La serie diaria se baja la primera vez que se abre esta pregunta
+    if (estado.pregunta === "precios" && !window.MAYOREO_MX && may) Paleta.cargar("data/mayoreo_diario.js", () => !!window.MAYOREO_MX).then(renderPrecios).catch(() => {});
+    const sem = window.MAYOREO_MX ? Graficos.semanalMayoreo(k) : null, u = sem?.pts.at(-1), a4 = sem?.pts.at(-5);
+    const noComp = Paleta.precioNoComparable[k];
+    const cifras = [[mxn(p.precioRural), `al productor, ${window.PRODUCCION_SIAP?.anio ?? ""}`], ...(may ? [[mxn(may), `al mayoreo, ${anio}`]] : []), ...(con ? [[mxn(con.precio), `al consumidor, ${window.PRECIOS_CONSUMIDOR.anio}`]] : [])];
+    const notaParte = con && !noComp ? `De cada $100 que pagó el consumidor en ${window.PRECIOS_CONSUMIDOR.anio}, $${Math.round(p.precioRural / Math.max(con.precio, may ?? 0) * 100)} llegaron al productor.` : noComp ?? "";
+    const grafica = sem?.pts.length > 2 ? Respuesta.linea(`<span>Mayoreo nacional ${sem.anio}, pesos por kilo</span> · <span translate="no">${sem.nombre}</span>`, sem.pts, "$") : "";
+    let bloque;
+    if (f) {
+      const pe = precioEstado(k, f.id), r = pe && may ? pe / may - 1 : null, ce = con?.estados?.[f.id]?.[0];
+      const items = [...(pe ? [["Mayoreo en el estado", pe, mxn(pe), "var(--c-exc)"]] : []), ...(may ? [["Mayoreo en el país", may, mxn(may), "var(--suave)"]] : []),
+        ...(ce ? [["Consumidor en el estado", ce, mxn(ce), "var(--c-exc)"]] : []), ...(con ? [["Consumidor en el país", con.precio, mxn(con.precio), "var(--suave)"]] : [])];
+      bloque = Respuesta.bloque({
+        titulo: r == null ? (ce ? `En ${f.nombre} el kilo de ${nom} costó ${mxn(ce)} al consumidor` : `${f.nombre} no tiene precio publicado de ${nom}`)
+          : Math.abs(r) < 0.02 ? `En ${f.nombre} el mayoreo de ${nom} está en el promedio del país` : `En ${f.nombre} el mayoreo de ${nom} cuesta ${pct(Math.abs(r))} ${r > 0 ? "más" : "menos"} que en el país`,
+        sub: r == null ? "El SNIIM no reporta una central de abasto con precio en este estado." : `Promedio de sus centrales de abasto en ${anio}.`,
+        cifras: [...(pe ? [[mxn(pe), "mayoreo aquí"]] : []), ...(may ? [[mxn(may), "mayoreo en el país"]] : []), ...(ce ? [[mxn(ce), "consumidor aquí"]] : [])],
+        grafica: items.length > 1 ? Respuesta.barras(`Pesos por kilo, ${anio}`, items) : "", notas: [noComp ?? ""]
+      }) + grafica;
+    } else {
+      const c = u && a4 ? u[1] / a4[1] - 1 : null;
+      bloque = Respuesta.bloque({
+        titulo: u ? `El kilo de ${nom} se vende en ${mxn(u[1])} al mayoreo` : may ? `El kilo de ${nom} se vendió en ${mxn(may)} al mayoreo en ${anio}` : `Al productor le pagan ${mxn(p.precioRural)} por kilo de ${nom}`,
+        sub: u ? `<span translate="no">${sem.nombre}</span><span>, semana del</span> <span translate="no">${Respuesta.fecha(u[0])}.</span> <span>${c == null ? "" : Math.abs(c) < 0.02 ? "Sin cambio en cuatro semanas." : `${c > 0 ? "Subió" : "Bajó"} ${pct(Math.abs(c))} en cuatro semanas.`}</span>`
+          : may ? "" : "El SNIIM no publica un precio de mayoreo para este producto.",
+        cifras, grafica, notas: [notaParte]
+      });
+    }
+    const ord = res.filas.map(x => ({ x, v: precioEstado(k, x.id) })).filter(z => z.v).sort((a, b) => b.v - a.v), fila = z => [z.x.id, z.x.nombre, z.v, mxn(z.v), datoColorPrecio(z.v / may)];
+    const entP = f ? preciosEntidad(f) : "";
+    cont.innerHTML = `${f ? cabezaEstado(f) : ""}${bloque}
+      ${!f && window.AlertasPrecio ? AlertasPrecio.productoHTML(k) : ""}
+      ${f ? "" : Respuesta.ranking("precios", [["Más caros", ord.map(fila)], ["Más baratos", [...ord].reverse().map(fila)]])}
+      ${Respuesta.tema("Detalle de precios", entP ? S("ent_precios", entP, "Consumidor, mayoreo y centrales donde se vende") : "",
+        S("precios", Precios.balanceHTML(res), Precios.resumen(res)),
+        window.Graficos?.disponibleMayoreo(res.clave) ? S("mayoreo_diario", Graficos.mayoreoHTML(res.clave), Graficos.mayoreoResumen(res.clave)) : "",
+        window.PronosticoSNIIM && window.PRECIOS_SNIIM?.productos?.[res.clave] ? S("pronostico_mx", `<h3>Pronóstico de 8 semanas en las centrales <span class="tag ok">SNIIM</span></h3>${PronosticoSNIIM.marca(res.clave)}`, AUTO) : "",
+        window.Granos?.esGrano(res.clave) && Granos.tienePrecio(res.clave) ? S("granos_precio", `<h3>Precio internacional contra el nacional <span class="tag ok">Banco Mundial</span></h3>${Granos.precioHTML(res.clave)}`, Granos.resumenPrecio(res.clave)) : "",
+        window.Costos?.disponible(res.clave) ? S("costos", `<h3>Costo de producción contra precio al productor <span class="tag ok">FIRA · SIAP</span></h3>${Costos.html(res.clave)}`, Costos.resumen(res.clave)) : "")}`;
+    enlazarPanel(cont);
+  }
+  const datoColorPrecio = r => { const t = Paleta.tokens(); return r > 1.2 ? t.def : r > 1.05 ? t.med : r >= 0.95 ? "var(--suave)" : r >= 0.8 ? t.exc : t.gran; };
+
+  // ---------- Pregunta: Lo que viene ----------
+  function renderViene() {
+    const p = res.producto, k = res.clave, nom = p.nombre.toLowerCase(), f = elegido(), cont = document.getElementById("tab-viene");
+    const al = window.Alerta?.disponible(k) ? Alerta.calcular(k) : null, s = f ? (al ? Alerta.senalEstado(k, f.id) : null) : al?.s ?? null;
+    const mes = p.produccionMensual, im = mes ? mes.indexOf(Math.max(...mes)) : -1, tot = mes ? mes.reduce((a, b) => a + b, 0) : 0;
+    const con = al ? al.estados.filter(e => e.s != null) : [], base = al?.p.perenne ? "la producción acumulada" : "la superficie por cosechar";
+    const cuanto = s == null ? "" : s >= 0.15 ? "mucha más" : s >= 0.05 ? "más" : s > -0.05 ? "una" : s > -0.15 ? "menos" : "mucha menos";
+    const lugar = f ? `En ${f.nombre} viene` : "Viene";
+    const cifras = [[s == null ? "—" : signo(s), f ? "oferta aquí" : "oferta por venir"], f ? [al?.s == null ? "—" : signo(al.s), "en el país"] : [`${con.filter(e => e.s >= 0.05).length} de ${con.length}`, "estados con más oferta"]];
+    if (mes) cifras.push([`<span translate="no" class="mes">${Respuesta.mes(im)}</span>`, "mes de más cosecha"]);
+    const cambio = (a, b) => a.s - b.s, fila = e => [e.id, res.filas.find(x => x.id === e.id)?.nombre ?? e.id, e.s, signo(e.s), Alerta.colorEstado(k, e.id)];
+    const seq = f && window.Sequia && f.prod > 0 ? Sequia.entidadHTML(k, f.id, f.nombre) : "";
+    const riesgo = f ? [window.Siniestros?.estadoTexto(k, f.id), window.Costos?.estadoTexto(k, f.id)].filter(Boolean) : [];
+    cont.innerHTML = `${f ? cabezaEstado(f) : ""}${Respuesta.bloque({
+      titulo: s == null ? (f ? `${f.nombre} no tiene señal suficiente de ${nom}` : `No hay señal de oferta para ${nom}`)
+        : Math.abs(s) < 0.05 ? `${lugar} una oferta de ${nom} similar a la de los dos años anteriores` : `${lugar} ${cuanto} oferta de ${nom} que en los dos años anteriores`,
+      sub: s == null ? (al ? "Lo sembrado es muy poco para comparar." : "El avance mensual del SIAP no incluye este producto.") : `Al ${Alerta.corte()}, ${base} va ${signo(s)} contra el promedio ${window.ALERTA_OFERTA.anio - 2}–${window.ALERTA_OFERTA.anio - 1}.`,
+      cifras: s == null && !mes ? [] : cifras,
+      grafica: mes ? Respuesta.meses("En qué meses se cosecha, en el país", mes, mes.map(v => pct(v / (tot || 1)))) : "",
+      notas: [s == null ? "" : "Es una señal de oferta. En la prueba 2019–2026 no anticipó el precio: no la leas como pronóstico."]
+    })}
+      ${f || !al ? "" : Respuesta.ranking("viene", [["Viene menos", con.filter(e => e.s < -0.005).sort(cambio).map(fila)], ["Viene más", con.filter(e => e.s > 0.005).sort((a, b) => b.s - a.s).map(fila)]])}
+      ${f ? Respuesta.tema("En el estado", seq ? S("ent_sequia", seq, "Parte de su cosecha en municipios secos") : "",
+        riesgo.length ? S("ent_datos", `<h3>Pérdidas y costo de producción</h3><ul class="fuentes">${riesgo.map(x => `<li>${x}</li>`).join("")}</ul>`, "Lo que registran SIAP y FIRA") : "") : ""}
+      ${Respuesta.tema("Detalle de lo que viene",
+        window.Alerta?.disponible(res.clave) ? S("alerta", `<h3>Siembras y cosechas: alerta de oferta <span class="tag ok">SIAP</span></h3>${Alerta.html(res.clave)}`, Alerta.resumen(res.clave)) : "",
+        S("estacionalidad", Estacionalidad.balanceHTML(res, escenario()), Estacionalidad.resumen(res)),
+        window.Clima?.disponible(res.clave) ? S("clima", `<h3>Helada y lluvia fuerte en los próximos días <span class="tag ok">SMN</span></h3>${Clima.html(res.clave)}`, Clima.resumen(res.clave)) : "",
+        window.Sequia ? S("sequia", Sequia.balanceHTML(res.clave, res.producto.nombre), Sequia.resumen(res.clave)) : "",
+        window.Siniestros?.disponible(res.clave) ? S("siniestros", `<h3>Pérdidas por siniestro en diez años <span class="tag ok">SIAP</span></h3>${Siniestros.html(res.clave)}`, Siniestros.resumen(res.clave)) : "")}`;
+    enlazarPanel(cont);
     const esc_ = document.getElementById("sEscalon");
-    if (esc_) esc_.onchange = () => { escenario().escalonamiento = +esc_.value; renderBalance(); };
-    document.querySelectorAll("#tab-balance tr.mun").forEach(tr => tr.onclick = () => {
-      cambiarNivel("municipal");
-      seleccionarMunicipio(tr.dataset.cve, true);
-    });
+    if (esc_) esc_.onchange = () => { escenario().escalonamiento = +esc_.value; renderViene(); };
   }
 
   // ---------- Panel: Exportar (comercio exterior de México) ----------
@@ -477,10 +602,15 @@
     const tarifa = escenario().tarifa;
     const cont = document.getElementById("tab-exportar");
     const estadoTxt = f && !estado.entidadElegida ? `<p class="sub nota-estado">Las cuentas por estado usan <b>${f.nombre}</b>, el que más produce ${p.nombre.toLowerCase()}. Toca tu estado en el mapa para verlas con el tuyo.</p>` : "";
+    // Registro de exportación por estado: se baja la primera vez que se abre esta pregunta
+    if (estado.pregunta === "exportar" && !window.ORIGEN_EXPORTACION) Paleta.cargar("data/origen_exportacion.js", () => !!window.ORIGEN_EXPORTACION).then(() => { renderExportarActual(); dibujarMapa(); }).catch(() => {});
+    const pe = partesExportacion(k);
+    const ranking = pe ? Respuesta.ranking("exportar", [["Estados que más exportan", res.filas.map(x => ({ x, v: pe.partes[x.id] ?? 0 })).filter(z => z.v >= 0.01).sort((a, b) => b.v - a.v).map(z => [z.x.id, z.x.nombre, z.v, pctFino(z.v), "var(--c-exc)"])]]) : "";
     cont.innerHTML = `
-      <h2>Exportar: ${p.nombre}</h2>
+      ${elegido() ? cabezaEstado(f) : ""}
       ${respuestaExportar(k, f, tarifa)}
       ${estadoTxt}
+      ${elegido() || !ranking ? "" : ranking + `<p class="sub">Valor de los últimos 12 meses por estado de registro (Secretaría de Economía); puede contar el domicilio de la comercializadora y no el de la huerta.</p>`}
       ${Respuesta.tema("Conviene exportar",
         S("decision", fichaDecision(k, f, tarifa, secUSA), "Neto por canal, acceso, Canadá y mejores meses"),
         window.PreciosEUA && f?.prod > 0 ? S("neto", PreciosEUA.netoHTML(k, f, p.precioRural, tarifa, res.filas), PreciosEUA.netoResumen(k, f, p.precioRural, tarifa)) : "",
@@ -507,10 +637,7 @@
         window.PreciosUE ? S("europa", PreciosUE.html(k), PreciosUE.resumen(k)) : "")}
       <p class="sub">${p.fuenteComercio ? `<span class="tag ok">Comercio: ${p.fuenteComercio}</span>` : `<span class="tag def">Comercio preliminar</span>`}
         ${p.fracciones ? ` Fracciones arancelarias (SA): ${p.fracciones.join(", ")}` : ""}</p>`;
-    cont.querySelectorAll("tr.clic[data-id]").forEach(tr => tr.onclick = () => {
-      estado.entidad = tr.dataset.id; estado.entidadElegida = true; estado.municipio = null; render();
-    });
-    enlazarMercados(cont);
+    enlazarPanel(cont);
   }
 
   // Enlaces a la vista por mercado de destino (tabla "Dónde puede vender México", selector de país comprador)
@@ -581,27 +708,15 @@
     return `<span class="tag exc">${r >= 10 ? r.toFixed(0) : r.toFixed(1)}×</span>`;
   }
 
-  function enlazarFilas(sel) {
-    document.querySelectorAll(`${sel} tr.clic[data-id]`).forEach(tr => tr.onclick = () => {
-      estado.entidad = tr.dataset.id; estado.entidadElegida = true; estado.municipio = null; activarTab("entidad"); render();
-    });
-  }
-
   // ---------- Panel: Entidad ----------
   function detalleEntidad(f, recibe, envia, esc, portafolio) {
-    const k = res.clave, tarifa = escenario().tarifa;
-    const riesgo = [window.Siniestros?.estadoTexto(k, f.id), window.Costos?.estadoTexto(k, f.id), res.regional ? `consume por persona ${pct(f.indiceConsumo)} del promedio nacional (ENIGH)` : ""].filter(Boolean);
-    const neto = window.PreciosEUA && f.prod > 0 ? PreciosEUA.netoResumen(k, f, res.producto.precioRural, tarifa) : "";
-    const seq = window.Sequia && f.prod > 0 ? Sequia.entidadHTML(k, f.id, f.nombre) : "";
+    const riesgo = [`Población: ${fmt(f.pob)}${window.POBLACION_CONAPO ? ` (CONAPO ${window.POBLACION_CONAPO.anio})` : ""}`, res.regional ? `consume por persona ${pct(f.indiceConsumo)} del promedio nacional (ENIGH)` : ""].filter(Boolean);
     const rutas = (recibe.length ? `<h4 class="mini">Quién la abastece</h4>${recibe.slice(0, 8).map(fl => barra(fl.origen.nombre, fl.t, f.deficit)).join("")}` : "") +
       (envia.length ? `<h4 class="mini">A dónde envía su excedente</h4>${envia.slice(0, 8).map(fl => barra(fl.destino.nombre, fl.t, f.envia)).join("")}` : "");
     const cubre = portafolio.filter(x => x.autosuf >= 1).length;
     return [
       rutas ? S("ent_rutas", `<h3>Con qué estados intercambia (modelo)</h3>${rutas}`, "Rutas que calcula el modelo; no son embarques observados") : "",
-      S("ent_precios", preciosEntidad(f), "Consumidor, mayoreo y centrales donde se vende"),
-      neto ? S("ent_neto", `<h3>Si vende a Estados Unidos</h3><p class="sub"><a href="#" data-ir-tab="exportar">Si ${f.nombre} exporta a EE. UU.: ${neto.split(": ")[1]} → Exportar</a></p>`, "Neto por kilo en la frontera") : "",
-      seq ? S("ent_sequia", seq, "Parte de su cosecha en municipios secos") : "",
-      riesgo.length ? S("ent_datos", `<h3>Otros datos del estado</h3><ul class="fuentes">${riesgo.map(x => `<li>${x}</li>`).join("")}</ul>`, "Pérdidas, costo de producción y consumo por persona") : "",
+      riesgo.length ? S("ent_poblacion", `<h3>Otros datos del estado</h3><ul class="fuentes">${riesgo.map(x => `<li>${x}</li>`).join("")}</ul>`, "Población y consumo por persona") : "",
       S("ent_portafolio", `<h3>Portafolio de ${f.nombre}: ¿de qué se autoabastece?</h3>
       <table>
         <tr><th>Producto</th><th class="num">Producción</th><th class="num">Demanda</th><th class="num">Cobertura</th></tr>
@@ -620,6 +735,7 @@
 
   function renderEntidad() {
     if (estado.municipio) return renderMunicipio();
+    if (!estado.entidadElegida) return;   // sin estado elegido, Abasto contesta para el país (renderBalance)
     const f = res.filas.find(x => x.id === estado.entidad);
     const recibe = res.flujos.filter(fl => fl.destino.id === f.id).sort((a, b) => b.t - a.t);
     const envia = res.flujos.filter(fl => fl.origen.id === f.id).sort((a, b) => b.t - a.t);
@@ -632,10 +748,9 @@
       return { ...fila, k, nombre: r.producto.nombre };
     }).sort((a, b) => b.autosuf - a.autosuf);
 
-    document.getElementById("tab-entidad").innerHTML = `
-      <h2>${f.nombre}</h2>
-      ${!estado.entidadElegida && !estado.municipio ? `<p class="sub nota-estado">Es el estado que más produce ${res.producto.nombre.toLowerCase()}. Toca otro estado en el mapa para verlo.</p>` : ""}
-      <p class="sub">Población ${fmt(f.pob)}${window.POBLACION_CONAPO ? ` (CONAPO ${window.POBLACION_CONAPO.anio})` : ""} · ${res.producto.nombre}${f.estimado ? " · producción estimada (entidad no desglosada)" : ""}</p>
+    const cont = document.getElementById("tab-abasto");
+    cont.innerHTML = `
+      ${cabezaEstado(f)}
       ${respuestaEntidad(f, recibe)}
       ${Respuesta.tema("Detalle del estado", ...detalleEntidad(f, recibe, envia, esc, portafolio))}`;
 
@@ -645,12 +760,11 @@
       recalcular(); dibujarMapa(); renderBalance(); renderSimulador();
     };
     document.getElementById("rngFactor").onchange = () => renderEntidad();
-    document.querySelectorAll("#tab-entidad tr.clic").forEach(tr => tr.onclick = () => seleccionarProducto(tr.dataset.prod));
-    document.querySelectorAll("#tab-entidad [data-ir-tab]").forEach(a => a.onclick = e => { e.preventDefault(); activarTab(a.dataset.irTab); });
+    enlazarPanel(cont);
   }
 
   function renderMunicipio() {
-    const cont = document.getElementById("tab-entidad");
+    const cont = document.getElementById("tab-abasto");
     const pintar = () => {
       const portafolio = Object.keys(window.PRODUCTOS).map(k => {
         const e = estado.escenarios[k] ?? {};
@@ -941,8 +1055,25 @@
     escenarioEl.classList.toggle(clase);
     setTimeout(() => { mapa.invalidateSize(); encuadrar(true); }, 280);
   }
-  document.getElementById("plegarCatalogo").onclick = () => plegar("sin-catalogo");
-  document.getElementById("abrirCatalogo").onclick = () => plegar("sin-catalogo");
+  // Lista de productos: se abre desde la frase de la cabecera y se cierra al elegir, con Escape o al tocar fuera
+  const btnProducto = document.getElementById("btnProducto"), catalogoEl = document.getElementById("catalogo");
+  function abrirCatalogo(abrir, foco = true) {
+    escenarioEl.classList.toggle("sin-catalogo", !abrir);
+    btnProducto.setAttribute("aria-expanded", String(abrir));
+    if (abrir) { const b = document.getElementById("buscar"); b.value = filtro.texto = ""; renderLista(); if (window.innerWidth > 900) b.focus(); document.querySelector(".chip.activo")?.scrollIntoView({ block: "center" }); }
+    else if (foco && catalogoEl.contains(document.activeElement)) btnProducto.focus();
+  }
+  const catalogoAbierto = () => !escenarioEl.classList.contains("sin-catalogo");
+  btnProducto.onclick = () => abrirCatalogo(!catalogoAbierto());
+  document.getElementById("plegarCatalogo").onclick = () => abrirCatalogo(false);
+  document.addEventListener("pointerdown", e => { if (catalogoAbierto() && !e.target.closest("#catalogo, #btnProducto")) abrirCatalogo(false, false); });
+  document.getElementById("buscar").addEventListener("keydown", e => { if (e.key === "Enter") document.querySelector("#productos .chip")?.click(); });
+  // Capas (México): los controles del mapa en una ventana corta
+  const btnCapas = document.getElementById("btnCapas");
+  const abrirCapas = abrir => { escenarioEl.classList.toggle("con-capas", abrir); btnCapas.setAttribute("aria-expanded", String(abrir)); };
+  btnCapas.onclick = () => abrirCapas(!escenarioEl.classList.contains("con-capas"));
+  document.addEventListener("pointerdown", e => { if (!e.target.closest("#capas, #btnCapas")) abrirCapas(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { if (catalogoAbierto()) abrirCatalogo(false); abrirCapas(false); } });
   document.getElementById("plegarPanel").onclick = () => plegar("sin-panel");
   document.getElementById("abrirPanel").onclick = () => plegar("sin-panel");
   // El titular va justo debajo de la barra de capas, que puede ocupar una o dos líneas
@@ -979,7 +1110,7 @@
     const nav = document.getElementById("productos");
     nav.innerHTML = Resumen.listaHTML(indicadores, filtro.texto, filtro.tipo, estado.producto) +
       (window.Graficos?.listaSoloPrecioHTML(filtro.texto, filtro.tipo) ?? "");   // cebollín, col china…: solo gráfico de frontera
-    nav.querySelectorAll(".chip").forEach(c => c.onclick = () => seleccionarProducto(c.dataset.k, true));
+    nav.querySelectorAll(".chip").forEach(c => c.onclick = () => { abrirCatalogo(false); if (c.dataset.k) seleccionarProducto(c.dataset.k, true); });
     document.getElementById("contadorProductos").textContent = indicadores.length;
   }
 
@@ -988,7 +1119,7 @@
     cont.innerHTML = Resumen.panelHTML(indicadores, ordenResumen);
     cont.querySelectorAll(".fila-alerta[data-prod]").forEach(b => b.onclick = () => seleccionarProducto(b.dataset.prod, true));
     cont.querySelectorAll(".chip-alerta[data-prod]").forEach(b => b.onclick = () => {
-      estado.metricaMx = "oferta"; document.getElementById("metricaMx").value = "oferta"; seleccionarProducto(b.dataset.prod, true);
+      estado.pregunta = "viene"; seleccionarProducto(b.dataset.prod, true);
     });
     cont.querySelectorAll("tr.clic[data-prod]").forEach(tr => tr.onclick = () => seleccionarProducto(tr.dataset.prod, true));
     cont.querySelectorAll("[data-orden]").forEach(b => b.onclick = () => { ordenResumen = b.dataset.orden; renderResumen(); });
@@ -1086,7 +1217,9 @@
     document.querySelector('.tab[data-tab="simulador"]').hidden = latam;
     const nivelSub = region === "sub" ? Subnacional.datos().nivel : "";
     document.querySelector('.tab[data-tab="entidad"]').textContent = region === "sub" ? nivelSub.charAt(0).toUpperCase() + nivelSub.slice(1) : latam ? "País" : "Entidad";
-    if (latam && document.querySelector(".tab.activo")?.dataset.tab === "simulador") activarTab("balance");
+    const t0 = tabActiva();
+    if (latam && ["simulador", "abasto", "precios", "viene"].includes(t0)) activarTab("balance");
+    if (!latam && ["balance", "entidad"].includes(t0)) activarTab(estado.pregunta);
     actualizarAviso();
     encuadrar();
     render();
@@ -1124,10 +1257,41 @@
     render();
   }
 
+  // En México las vistas son las cuatro preguntas (más Todos los productos, Simulador y Fuentes); en las demás regiones,
+  // las pestañas de siempre. "balance" y "entidad" de enlaces y módulos anteriores se traducen a la pregunta vigente.
+  const PREGUNTAS = ["abasto", "precios", "exportar", "viene"];
+  const tabActiva = () => document.querySelector(".pestana.activo")?.id.slice(4) ?? "abasto";
   function activarTab(nombre) {
+    const mx = estado.region === "mx", antes = tabActiva();
+    if (mx && (nombre === "balance" || nombre === "entidad")) nombre = estado.pregunta;
+    if (!mx && ["abasto", "precios", "viene"].includes(nombre)) nombre = "balance";
+    if (mx && PREGUNTAS.includes(nombre)) estado.pregunta = nombre;
     document.querySelectorAll(".tab").forEach(t => { const si = t.dataset.tab === nombre; t.classList.toggle("activo", si); t.setAttribute("aria-selected", String(si)); });
     document.querySelectorAll(".pestana").forEach(p => p.classList.toggle("activo", p.id === "tab-" + nombre));
+    document.getElementById("volverPregunta").hidden = !mx || PREGUNTAS.includes(nombre);
+    if (antes !== nombre) document.querySelector(".contenido").scrollTop = 0;
+    if (mx && res && antes !== nombre) {
+      // Precios y Exportar no tienen dato por municipio; en las otras dos el color municipal sigue a la pregunta
+      const nivelMun = document.querySelector("input[name=nivel][value=municipal]");
+      nivelMun.disabled = !Municipal.disponible() || nombre === "precios" || nombre === "exportar";
+      if (nivelMun.disabled && estado.nivel === "municipal") cambiarNivel("estatal");
+      if (estado.nivel === "municipal") { estado.metricaMun = nombre === "viene" ? "sequia" : "autosuficiencia"; document.getElementById("metricaMun").value = estado.metricaMun; }
+      dibujarMapa();
+      if (nombre === "precios" && !window.MAYOREO_MX) renderPrecios();
+      if (nombre === "exportar" && !window.ORIGEN_EXPORTACION && !estado.mercado) renderExportar();
+    }
     guardarURL();
+  }
+  // Frase de la cabecera (producto y lugar) y clases que dependen de la región
+  function sincronizar() {
+    const mx = estado.region === "mx";
+    document.body.classList.toggle("vista-mx", mx);
+    const p = mx ? window.PRODUCTOS[estado.producto] : Subnacional.meta(estado.producto);
+    const nom = mx ? p?.nombre : estado.region === "sub" ? Subnacional.nombre(estado.producto) : Latam.nombre(estado.producto);
+    const el = document.getElementById("nombreProducto");
+    if (nom && el.dataset.es !== nom) { el.dataset.es = nom; el.textContent = nom; }
+    document.getElementById("puntoProducto").style.background = p?.color ?? "";
+    document.getElementById("lugar").value = mx ? (estado.entidadElegida ? "e:" + estado.entidad : "mx") : estado.region === "sub" ? "p:" + estado.paisSub : estado.region;
   }
 
   // ---------- Enlaces directos: la vista actual vive en el #hash de la URL ----------
@@ -1136,17 +1300,17 @@
   let urlLista = false;   // no se escribe el #hash hasta haber leído el del enlace recibido
   const enRecorrido = () => new URLSearchParams(location.hash.slice(1)).has("tour");
   function guardarURL() {
+    sincronizar();
     if (!urlLista || enRecorrido()) return;
-    const tab = document.querySelector(".tab.activo")?.dataset.tab;
+    const tab = tabActiva();
     const v = estado.region === "sub" ? estado.paisSub : estado.region;
     const sel = estado.region === "sub" ? estado.regionSub : estado.region === "mx" ? (estado.entidadElegida ? estado.entidad : null) : estado.pais;
     const m = estado.region === "sub" ? estado.metricaSub : estado.region === "mx" ? null : estado.metricaLatam;
     const q = new URLSearchParams({ v, p: estado.producto });
     if (m) q.set("m", m);
-    if (estado.region === "mx" && estado.nivel === "estatal" && estado.metricaMx !== "auto") q.set("me", estado.metricaMx);
     if (estado.region === "mx" && estado.nivel === "municipal") { q.set("n", "mun"); if (estado.metricaMun !== "produccion") q.set("mm", estado.metricaMun); }
     if (sel) q.set("s", sel);
-    if (tab && tab !== "resumen") q.set("t", tab);
+    if (tab !== (estado.region === "mx" ? "abasto" : "resumen")) q.set("t", tab);
     if (estado.mercado && tab === "exportar") q.set("mc", estado.mercado);
     if (window.Idioma ? Idioma.activo() : idiomaInicial === "en") q.set("l", "en");
     // La comparación abierta también viaja en el enlace (antes de que cargue js/comparar.js se conserva la del enlace recibido)
@@ -1170,7 +1334,7 @@
     if (!v) return false;
     if (q.get("p")) estado.producto = q.get("p");
     estado.mercado = q.get("mc") || null;
-    const tab = q.get("t");
+    let tab = q.get("t");
     if (v === "latam" || v === "global") {
       if (q.get("m")) { estado.metricaLatam = q.get("m"); document.getElementById("metricaLatam").value = q.get("m"); }
       document.querySelector(`input[name=region][value=${v}]`).checked = true;
@@ -1183,11 +1347,13 @@
       cambiarRegion("sub");
       if (q.get("s")) { estado.regionSub = q.get("s"); dibujarMapa(); renderRegionSub(); }
     } else {
-      if (q.get("s")) { estado.entidad = q.get("s"); estado.entidadElegida = true; }
+      estado.entidadElegida = !!q.get("s");
+      if (q.get("s")) estado.entidad = q.get("s");
+      // Enlaces de antes de las preguntas: Producto y Entidad → Abasto; color de oferta o de sequía → Lo que viene
+      if (!tab || tab === "balance" || tab === "entidad" || tab === "producto") tab = q.get("me") === "oferta" || q.get("mm") === "sequia" ? "viene" : "abasto";
+      if (PREGUNTAS.includes(tab)) estado.pregunta = tab;
       estado.municipio = null;
       estado.metricaMun = q.get("mm") || "produccion";
-      estado.metricaMx = q.get("me") || "auto";
-      document.getElementById("metricaMx").value = estado.metricaMx;
       document.getElementById("metricaMun").value = estado.metricaMun;
       cambiarNivel(q.get("n") === "mun" && Municipal.disponible() ? "municipal" : "estatal");
       if (estado.region !== "mx") { document.querySelector("input[name=region][value=mx]").checked = true; cambiarRegion("mx"); }
@@ -1267,7 +1433,6 @@
     cambiarNivel(r.value); dibujarMapa(); renderEntidad();
   });
   document.getElementById("metricaMun").onchange = e => { estado.metricaMun = e.target.value; dibujarMapa(); };
-  document.getElementById("metricaMx").onchange = e => { estado.metricaMx = e.target.value; dibujarMapa(); };
   if (!Municipal.disponible()) document.querySelector("input[name=nivel][value=municipal]").disabled = true;
 
   document.querySelectorAll("input[name=region]").forEach(r => r.onchange = () => cambiarRegion(r.value));
@@ -1292,15 +1457,32 @@
   document.getElementById("verImportSub").onchange = dibujarMapa;
   document.getElementById("verMercadosEUA").onchange = dibujarMapa;
   document.getElementById("verEmbarquesEUA").onchange = dibujarMapa;
+  // Lugar: un solo control para México, sus estados, los países con regiones, Latinoamérica y el mundo
+  const lugar = document.getElementById("lugar");
+  lugar.innerHTML = `<option value="mx">México</option>
+    <optgroup label="Estados de México">${[...window.ESTADOS].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map(e => `<option value="e:${e.id}">${e.nombre}</option>`).join("")}</optgroup>
+    <optgroup label="Más grande">${window.LATAM ? '<option value="latam">Latinoamérica</option>' : ""}${window.GLOBAL ? '<option value="global">Mundo</option>' : ""}</optgroup>
+    <optgroup label="Otros países">${Subnacional.paises().map(p => `<option value="p:${p.codigo}">${p.nombre}</option>`).join("")}</optgroup>`;
+  lugar.onchange = () => {
+    const v = lugar.value, radio = r => { document.querySelector(`input[name=region][value=${r}]`).checked = true; };
+    if (v.startsWith("p:")) { estado.paisSub = v.slice(2); selectorPais.value = estado.paisSub; return cambiarRegion("sub"); }
+    if (v === "latam" || v === "global") { radio(v); return cambiarRegion(v); }
+    estado.entidadElegida = v.startsWith("e:"); if (estado.entidadElegida) estado.entidad = v.slice(2);
+    if (estado.region === "mx") return elegirEstado(estado.entidadElegida ? estado.entidad : null);
+    radio("mx"); cambiarRegion("mx");
+  };
+  document.querySelectorAll("#menuAcciones [data-ir-tab]").forEach(b => b.onclick = () => { activarTab(b.dataset.irTab); abrirHoja(); });
+  document.getElementById("volverPregunta").onclick = () => activarTab(estado.pregunta);
   actualizarAviso();
   renderFuentes();
-  if (!aplicarURL()) render();
+  if (!aplicarURL()) { activarTab("abasto"); render(); }
+  requestAnimationFrame(() => { mapa.invalidateSize(); encuadrar(); });   // ya con la barra de preguntas y la leyenda puestas
 
   // Para el modo presentación (js/recorrido.js): ir a una vista descrita como enlace directo y volver a escribir la URL
   window.App = {
     irA: vista => { aplicarVista(new URLSearchParams(vista)); encuadrar(true); },
     guardarURL, abrirHoja, render,
-    plegarCatalogo: plegado => { if (escenarioEl.classList.contains("sin-catalogo") !== plegado) plegar("sin-catalogo"); },
-    catalogoPlegado: () => escenarioEl.classList.contains("sin-catalogo")
+    plegarCatalogo: plegado => abrirCatalogo(!plegado),
+    catalogoPlegado: () => !catalogoAbierto()
   };
 })();
