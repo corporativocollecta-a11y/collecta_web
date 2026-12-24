@@ -94,6 +94,8 @@
     return pts;
   }
 
+  METRICAS.neutro = { valor: () => 1, color: () => window.Paleta.tokens().neutro };   // Precios y pronóstico: el dato es del país
+
   function crearCapa(mapa) {
     const capa = window.L.layerGroup();
     let ultimo = null;
@@ -139,10 +141,12 @@
     return { dibujar, mostrar: () => capa.addTo(mapa), ocultar: () => capa.remove() };
   }
 
-  function leyendaHTML(metrica, nombre, verVolumen) {
-    const M = METRICAS[metrica];
-    return `<h4>${M.titulo}: ${nombre}</h4>` + M.rangos.map(([t, v]) => `<div class="fila"><span class="sw" style="background:${M.color(v)}"></span>${t}</div>`).join("") +
-      `<div class="fila pie">${verVolumen ? "Círculo = volumen producido · " : ""}${D().fuenteCorta}</div>`;
+  // Leyenda de una línea según la pregunta (auto, imp o neutro)
+  function leyendaHTML(metrica) {
+    const t = window.Paleta.tokens(), T_ = window.Respuesta.tira, plural = reg();
+    if (metrica === "neutro") return "";
+    if (metrica === "imp") return T_(`Parte importada del consumo de cada ${plural} (estimada)`, [["< 20%", t.neutro], ["20–40%", t.med], ["40–60%", t.def], ["> 60%", t.i4]], "Poca", "Mucha");
+    return T_(`Cuánto de su consumo cubre cada ${plural}`, [["< 50%", t.def], ["50–99%", t.med], ["1–2×", t.auto], ["2–10×", t.exc], ["> 10×", t.gran]], "Le falta", "Le sobra");
   }
 
   const etiqueta = r => r <= 0 ? `<span class="tag def">0%</span>` : r < 1 ? `<span class="tag def">${pct(r)}</span>` :
@@ -152,96 +156,59 @@
   const S = (id, html, resumen, op) => window.Seccion ? window.Seccion.envolver(id, html, resumen, op) : html;
   const AUTO = '<span data-auto>Cargando la serie…</span>';   // el módulo de historia lo llena al cargar
 
-  function productoHTML(R) {
-    const { P, C } = R;
-    const fuente = P.fuenteProduccion === "FAOSTAT" ? `FAOSTAT ${P.anioProduccion} (sin dato oficial por ${reg()})` : `${D().fuenteCorta}`;
-    const publicados = R.filas.filter(f => f.prod > 0 && !f.estimado).length;
-    const conProd = R.filas.filter(f => f.prod > 0).length;
-    const deficit = [...R.filas].filter(f => f.pob > 3e6 && f.auto < 0.5).sort((a, b) => b.demanda - a.demanda).slice(0, 6);
+  // Secciones de detalle del país para un producto; js/lugares.js las reparte entre las preguntas
+  function detalle(R) {
+    const { P, C } = R, d = D();
+    const fuente = P.fuenteProduccion === "FAOSTAT" ? `FAOSTAT ${P.anioProduccion} (sin dato oficial por ${reg()})` : `${d.fuenteCorta}`;
+    const publicados = R.filas.filter(f => f.prod > 0 && !f.estimado).length, conProd = R.filas.filter(f => f.prod > 0).length;
     const recibe = [...R.filas].filter(f => f.imp > 0).sort((a, b) => b.imp - a.imp).slice(0, 6);
-    return `
-      <h2>${nombreProd(R.k)} en ${D().pais}</h2>
-      <p class="sub">${confianzaHTML(R.k)} <span class="tag ok">${fuente}</span> <span class="tag ok">Población ${D().anioPoblacion}</span> ${C ? `<span class="tag ok">FAOSTAT ${D().anioComercio}</span>` : ""}</p>
-      <div class="kpis">
-        <div class="kpi"><div class="v">${fmtT(P.nacional)}</div><div class="l">Producción nacional</div></div>
-        <div class="kpi"><div class="v">${fmtT(R.consumo)}</div><div class="l">Consumo aparente · ${R.pc.toFixed(1)} kg por persona</div></div>
-        <div class="kpi"><div class="v">${C ? fmtT(R.imp) : "—"}</div><div class="l">Importación${C ? " · " + usd(C.impUSD) : ""}</div></div>
-        <div class="kpi"><div class="v">${C ? fmtT(C.exp) : "—"}</div><div class="l">Exportación${C ? " · " + usd(C.expUSD) : ""}</div></div>
-        <div class="kpi destacado"><div class="v">Autosuficiencia ${pct(R.autoNac)} · importado ${pct(R.impConsumo)}</div>
-          <div class="l">${R.autoNac >= 1 ? `${D().pais} produce todo lo que consume${C?.exp ? ` y exporta ${fmtT(C.exp)}` : ""}.` : `${D().pais} importa ${pct(R.impConsumo)} de lo que consume.`}
-          ${R.reexporta ? ` Importa ${fmtT(R.imp)}, más de lo que consume: parte de lo importado se reexporta.` : ""}
-          ${R.desdeMX > 0 ? ` México le vende ${fmtT(R.desdeMX)} (${usd(C.desdeMX[1])}), ${pct(R.mxConsumo)} de su consumo.` : ""}</div></div>
-      </div>
-      ${P.nota ? `<div class="nota">${P.nota}</div>` : ""}
-      ${R.ajustado ? `<div class="nota" style="border-left-color:var(--transporte)">Sus proveedores reportan haberle vendido más de lo que ${D().pais} registra como importación (${fmtT(C.imp)}); se usa la cifra mayor.</div>` : ""}
-      ${R.orden.length ? S("regiones", `<h3>Principales ${regs()} ${D().femenino ? "productoras" : "productores"}</h3>
+    const acceso = window.Acceso?.celda(R.k, d.codigo);
+    const secUSA = d.codigo === "US" && window.PreciosEUA
+      ? window.PreciosEUA.seccionesExportar(R.k, window.PreciosEUA.volumenPais(R.k), "Lo que cruza de México").map(([id, h, r]) => S(id, h, r)) : [];
+    return {
+      regiones: R.orden.length ? S("regiones", `<h3>Principales ${regs()} ${D().femenino ? "productoras" : "productores"}</h3>
       <table>
         <tr><th>${Reg()}</th><th class="num">Producción</th><th class="num">% nacional</th><th class="num">Autosuf.</th></tr>
         ${R.orden.slice(0, 10).map(f => `<tr class="clic" data-region="${f.id}"><td>${f.nombre}${f.estimado ? ' <span class="est">(est.)</span>' : ""}</td>
           <td class="num">${fmtT(f.prod)}</td><td class="num">${pct(f.prod / P.nacional)}</td><td class="num">${etiqueta(f.auto)}</td></tr>`).join("")}
       </table>
       <p class="sub">${publicados} de ${conProd} ${regs()} con cifra oficial publicada. ${D().metodo}</p>`,
-        `${R.orden[0].nombre}: ${pct(R.orden[0].prod / P.nacional)} de la producción nacional`, { abierta: true }) :
-      `<div class="nota">${D().pais} casi no produce este producto: su consumo depende de importaciones.</div>`}
-      ${recibe.length ? S("reparto", `<h3>${Regs()} que más importan (estimado)</h3>${recibe.map(f => barra(f.nombre, f.imp, recibe[0].imp, fmtT(f.imp))).join("")}
+        `${R.orden[0].nombre}: ${pct(R.orden[0].prod / P.nacional)} de la producción nacional`) :
+      `<div class="nota">${D().pais} casi no produce este producto: su consumo depende de importaciones.</div>`,
+      reparto: recibe.length ? S("reparto", `<h3>${Regs()} que más importan (estimado)</h3>${recibe.map(f => barra(f.nombre, f.imp, recibe[0].imp, fmtT(f.imp))).join("")}
         <p class="sub">Estimación: la importación se reparte entre ${regs()} según su déficit (demanda − producción propia).</p>`,
-        `Más importado: ${recibe[0].nombre}, ${fmtT(recibe[0].imp)}`) : ""}
-      ${deficit.length ? `<div class="nota">${Regs()} grandes que no cubren ni la mitad de su demanda: <b>${deficit.map(f => `${f.nombre} (${pct(f.auto)})`).join(", ")}</b>.</div>` : ""}
-      <p class="sub">Demanda por ${reg()} = población ${D().anioPoblacion} × consumo aparente nacional (producción + importación − exportación).</p>
-      ${D().codigo === "US" && window.Embarques ? S("embarques", `<h3>Quién abastece a EE. UU. cada semana <span class="tag ok">USDA</span></h3>${Embarques.marca("oferta", R.k, "eua")}`, AUTO, { abierta: true }) : ""}
-      ${D().codigo === "US" && window.PreciosEUA ? S("mayoreo", window.PreciosEUA.panelHTML(R.k), window.PreciosEUA.panelResumen(R.k)) : ""}
-      ${D().codigo === "US" && window.Graficos?.disponible(R.k) ? S("frontera_diaria", Graficos.fronteraHTML(R.k), Graficos.fronteraResumen(R.k), { abierta: true }) : ""}
-      ${D().codigo === "US" && window.Graficos?.disponibleOrigen(R.k) ? S("origen_eua", Graficos.origenHTML(R.k), Graficos.origenResumen(R.k), { abierta: true }) : ""}
-      ${D().codigo === "US" && window.Graficos?.disponibleEua(R.k) ? S("mayoreo_eua", Graficos.euaHTML(R.k), Graficos.euaResumen(R.k), { abierta: true }) : ""}
-      ${D().codigo === "US" && window.Graficos?.disponibleConsumidor(R.k) ? S("consumidor_eua", Graficos.consumidorHTML(R.k), Graficos.consumidorResumen(R.k), { abierta: true }) : ""}
-      ${D().codigo === "US" && window.Graficos?.cadenaHTML(R.k) ? S("cadena_eua", Graficos.cadenaHTML(R.k), Graficos.resumenCadena(), { abierta: true }) : ""}
-      ${window.Historia ? S("historia", `<h3>${D().pais} en diez años</h3>${Historia.marca("pais", R.k, { pais: D().m49, titulo: "" })}`, AUTO) : ""}`;
-  }
-
-  // Pestaña Exportar: comercio exterior del país en este producto y lo que significa para México
-  function exportarHTML(R) {
-    const { C } = R;
-    const d = D(), ue = d.codigo === "GR" ? "EL" : d.codigo;
-    const secUSA = d.codigo === "US" && window.PreciosEUA
-      ? window.PreciosEUA.seccionesExportar(R.k, window.PreciosEUA.volumenPais(R.k), "Lo que cruza de México").map(([id, h, r]) => S(id, h, r)).join("") : "";
-    const acceso = window.Acceso?.celda(R.k, d.codigo);
-    return `
-      <h2>Comercio exterior: ${nombreProd(R.k)} en ${d.pais}</h2>
-      <p class="sub">${C ? `<span class="tag ok">FAOSTAT ${d.anioComercio}</span>` : ""} Qué compra y vende ${d.pais}, cuánto le vende México y en qué condiciones.</p>
-      ${C ? `<div class="kpis">
-        <div class="kpi"><div class="v">${fmtT(R.imp)}</div><div class="l">Importación · ${usd(C.impUSD)} · ${pct(R.impConsumo)} de su consumo</div></div>
-        <div class="kpi"><div class="v">${fmtT(C.exp)}</div><div class="l">Exportación · ${usd(C.expUSD)}</div></div>
-        <div class="kpi destacado"><div class="v">${R.desdeMX > 0 ? `México le vende ${fmtT(R.desdeMX)}` : "México no le vende"}</div>
-          <div class="l">${R.desdeMX > 0 ? `${usd(C.desdeMX[1])}, ${pct(R.mxConsumo)} de su consumo y ${pct(R.imp > 0 ? Math.min(1, R.desdeMX / R.imp) : 0)} de lo que importa.` : `Matriz bilateral de FAOSTAT ${d.anioComercio}.`}</div></div>
-      </div>` : `<div class="nota">Sin datos de comercio de FAOSTAT para este producto: el balance supone que lo producido se consume en el país.</div>`}
-      ${C?.origenes?.length ? S("origenes", `<h3>De dónde importa (volumen)</h3>${C.origenes.map(o => barra(pais(o[0], o[1]), o[2], C.origenes[0][2], fmtT(o[2]))).join("")}`,
-        `Primer proveedor: ${pais(C.origenes[0][0], C.origenes[0][1])}, ${pct(C.origenes[0][2] / (C.origenes.reduce((a, o) => a + o[2], 0) || 1))} del volumen`, { abierta: true }) : ""}
-      ${C?.destinos?.length ? S("destinos", `<h3>A dónde exporta (valor)</h3>${C.destinos.map(o => barra(pais(o[0], o[1]), o[3], C.destinos[0][3], usd(o[3]))).join("")}`,
-        `Primer destino: ${pais(C.destinos[0][0], C.destinos[0][1])}, ${usd(C.destinos[0][3])}`) : ""}
-      ${acceso ? S("acceso", `<h3>Acceso de México a este mercado</h3>${window.Acceso.mercadoHTML(R.k, d.codigo)}
+        `Más importado: ${recibe[0].nombre}, ${fmtT(recibe[0].imp)}`) : "",
+      embarques: D().codigo === "US" && window.Embarques ? S("embarques", `<h3>Quién abastece a EE. UU. cada semana <span class="tag ok">USDA</span></h3>${Embarques.marca("oferta", R.k, "eua")}`, AUTO) : "",
+      historia: window.Historia ? S("historia", `<h3>${D().pais} en diez años</h3>${Historia.marca("pais", R.k, { pais: D().m49, titulo: "" })}`, AUTO) : "",
+      metodo: S("calculo", `<h3>Cómo se calculó</h3>
+        <p class="sub">${confianzaHTML(R.k)} <span class="tag ok">${fuente}</span> <span class="tag ok">Población ${d.anioPoblacion}</span> ${C ? `<span class="tag ok">FAOSTAT ${d.anioComercio}</span>` : ""}</p>
+        ${R.ajustado ? `<div class="nota" style="border-left-color:var(--transporte)">Sus proveedores reportan haberle vendido más de lo que ${d.pais} registra como importación (${fmtT(C.imp)}); se usa la cifra mayor.</div>` : ""}
+        <p class="sub">Demanda por ${reg()} = población ${d.anioPoblacion} × consumo aparente nacional (producción + importación − exportación).</p>
+        <p class="sub">${d.metodo}</p>`, "Fuentes, consumo y qué parte es estimada"),
+      precios: [D().codigo === "US" && window.Graficos?.disponibleEua(R.k) ? S("mayoreo_eua", Graficos.euaHTML(R.k), Graficos.euaResumen(R.k)) : "",
+        D().codigo === "US" && window.Graficos?.disponibleConsumidor(R.k) ? S("consumidor_eua", Graficos.consumidorHTML(R.k), Graficos.consumidorResumen(R.k)) : "",
+        D().codigo === "US" && window.Graficos?.cadenaHTML(R.k) ? S("cadena_eua", Graficos.cadenaHTML(R.k), Graficos.resumenCadena()) : "",
+        D().codigo === "US" && window.Graficos?.disponibleOrigen(R.k) ? S("origen_eua", Graficos.origenHTML(R.k), Graficos.origenResumen(R.k)) : "",
+        D().codigo === "US" && window.Graficos?.disponible(R.k) ? S("frontera_diaria", Graficos.fronteraHTML(R.k), Graficos.fronteraResumen(R.k)) : "",
+        D().codigo === "US" && window.PreciosEUA ? S("mayoreo", window.PreciosEUA.panelHTML(R.k), window.PreciosEUA.panelResumen(R.k)) : ""],
+      origenes: C?.origenes?.length ? S("origenes", `<h3>De dónde importa (volumen)</h3>${C.origenes.map(o => barra(pais(o[0], o[1]), o[2], C.origenes[0][2], fmtT(o[2]))).join("")}`,
+        `Primer proveedor: ${pais(C.origenes[0][0], C.origenes[0][1])}, ${pct(C.origenes[0][2] / (C.origenes.reduce((a, o) => a + o[2], 0) || 1))} del volumen`) : "",
+      destinos: C?.destinos?.length ? S("destinos", `<h3>A dónde exporta (valor)</h3>${C.destinos.map(o => barra(pais(o[0], o[1]), o[3], C.destinos[0][3], usd(o[3]))).join("")}`,
+        `Primer destino: ${pais(C.destinos[0][0], C.destinos[0][1])}, ${usd(C.destinos[0][3])}`) : "",
+      acceso: acceso ? S("acceso", `<h3>Acceso de México a este mercado</h3>${window.Acceso.mercadoHTML(R.k, d.codigo)}
         <p class="sub">Acceso fitosanitario y arancel para producto fresco de origen México. No incluye límites de residuos ni normas de comercialización.</p>`,
-        window.Acceso.resumenMercado(R.k, d.codigo)) : ""}
-      ${secUSA}
-      ${d.codigo === "US" && window.Embarques ? S("pronostico", `<h3>Pronóstico de 8 semanas <span class="tag ok">USDA</span></h3>${Embarques.marca("pronostico", R.k, "eua")}`, AUTO) : ""}
-      ${d.codigo === "CA" && window.PreciosCanada?.disponible(R.k) ? S("canada", PreciosCanada.html(R.k), PreciosCanada.resumen(R.k), { abierta: true }) : ""}
-      ${window.PreciosUE ? S("europa", PreciosUE.html(R.k, ue), PreciosUE.resumen(R.k, ue)) : ""}
-      ${window.Mercado && d.m49 ? `<p class="sub"><a href="#" class="enlace-mercado" data-mercado="${d.m49}">Ver el mercado de ${d.pais} como comprador: qué importa y a quién le compra →</a></p>` : ""}`;
+        window.Acceso.resumenMercado(R.k, d.codigo)) : "",
+      eua: secUSA,
+      pronostico: d.codigo === "US" && window.Embarques ? S("pronostico", `<h3>Pronóstico de 8 semanas <span class="tag ok">USDA</span></h3>${Embarques.marca("pronostico", R.k, "eua")}`, AUTO) : ""
+    };
   }
+  const nombreOrigen = o => pais(o[0], o[1]);
 
-  function regionHTML(id) {
+  // Todos los productos de una región
+  function portafolioHTML(id) {
     const e = D().regiones[id];
     const filas = claves().map(k => { const R = calcular(k), f = R.filas.find(x => x.id === id); return { ...f, k, nombre: nombreProd(k), color: meta(k).color }; });
-    const lider = filas.filter(f => f.lugar === 1).map(f => f.nombre.toLowerCase());
-    const impTot = filas.reduce((s, f) => s + f.imp, 0);
     return `
-      <p class="sub"><a href="#" id="volverPaisSub">← ${D().pais}</a> · ${Reg()}</p>
-      <h2>${e.nombre}</h2>
-      <p class="sub">Población ${e.pob ? fmtP(e.pob) : "—"} (${D().anioPoblacion})</p>
-      <div class="kpis">
-        <div class="kpi"><div class="v">${fmtT(impTot)}</div><div class="l">Importado en estas frutas y hortalizas (estimado)</div></div>
-        <div class="kpi"><div class="v">${lider.length}</div><div class="l">${lider.length === 1 ? "producto en que es" : "productos en que es"} primer productor nacional</div></div>
-        ${lider.length ? `<div class="kpi destacado"><div class="v" style="font-size:15px">Líder nacional en ${lider.join(", ")}</div></div>` : ""}
-      </div>
       <h3>Portafolio de ${e.nombre}</h3>
       <table>
         <tr><th>Producto</th><th class="num">Producción</th><th class="num">Demanda</th><th class="num">Autosuf.</th><th class="num">Importado</th></tr>
@@ -300,5 +267,5 @@
       </div>`;
   }
 
-  window.Subnacional = { exportarHTML, confianza, confianzaHTML, unReg, meta, paises, usar, datos: D, disponible, claves, nombre: nombreProd, calcular, crearCapa, leyendaHTML, productoHTML, regionHTML, indicadores, resumenHTML };
+  window.Subnacional = { confianza, confianzaHTML, unReg, meta, paises, usar, datos: D, disponible, claves, nombre: nombreProd, calcular, crearCapa, leyendaHTML, detalle, portafolioHTML, nombreOrigen, indicadores, resumenHTML };
 })();

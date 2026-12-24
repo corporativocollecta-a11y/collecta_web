@@ -22,6 +22,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import historia_usda  # noqa: E402
 from procesar_ams import CWT_T, PRODUCTOS, VOLUMEN_EXTRA, VOLUMEN_MX  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -199,6 +200,7 @@ def main():
             p = pais_importacion(r.get("district"))
             if p:
                 paises[o][p] += t
+    historia_usda.completar_embarques(vol)
     todas = sorted({s for k in vol.values() for o in k.values() for s in o})
     primero, ultimo = todas[0], todas[-1]
     semanas, s = [], primero
@@ -236,6 +238,7 @@ def main():
     salida = {"generado": date.today().isoformat(), "rellenadas": [s.isoformat() for s in huecos], "fuente": "USDA AMS Market News, National Shipping Point Trends (1662)", "unidad": "t",
               "semanas": [s.isoformat() for s in semanas], "origenes": origenes, "productos": productos}
     destino = RAIZ / "data" / "embarques.js"
+    historia_usda.no_encoger(destino, "EMBARQUES", semanas[0].isoformat())
     destino.write_text(
         "// Generado por scripts/procesar_embarques.py — USDA AMS, embarques semanales por origen (reporte 1662)\n"
         f"window.EMBARQUES = {json.dumps(salida, ensure_ascii=False, separators=(',', ':'))};\n", encoding="utf-8")

@@ -25,6 +25,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import historia_usda  # noqa: E402
 from procesar_ams import NOMBRE_MERCANCIA, kg_empaque, precio  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -135,7 +136,7 @@ def main():
             ref["frontera"] = (d["frontera"]["mercancia"], d["frontera"]["empaque"])
         if ref:
             referencias[k] = ref
-    precios = precios_semanales(referencias)
+    precios = historia_usda.completar_precios(precios_semanales(referencias), referencias)
     salida = {}
     for k, origenes in E["productos"].items():
         grupos = defaultdict(lambda: defaultdict(float))

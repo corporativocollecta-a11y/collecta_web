@@ -1064,9 +1064,9 @@ body.analizando { overflow: hidden; }
 .frase-boton i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .frase-boton svg { width: 18px; height: 18px; flex-shrink: 0; }
 select.frase-boton { max-width: 240px; text-overflow: ellipsis; }
-body:not(.vista-mx) .preguntas, body:not(.vista-mx) .solo-mx, body:not(.vista-mx) .boton-capas, .vista-mx .tabs { display: none; }
+body:not(.vista-mx) .solo-mx { display: none; }
 
-.preguntas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--linea); background: var(--papel); }
+.preguntas { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); border-bottom: 1px solid var(--linea); background: var(--papel); }
 .preguntas .tab { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 60px; padding: 9px 20px 8px; border-bottom: 3px solid transparent; text-align: left; white-space: normal; }
 .preguntas .tab + .tab { border-left: 1px solid var(--linea); }
 .preguntas b { font-size: 15px; font-weight: 600; color: inherit; }
@@ -1088,27 +1088,27 @@ body:not(.vista-mx) .preguntas, body:not(.vista-mx) .solo-mx, body:not(.vista-mx
 }
 .boton-capas svg { width: 18px; height: 18px; }
 .boton-capas:hover, .con-capas .boton-capas { border-color: var(--productor); }
-.vista-mx .controles-mapa { display: none; }
-.vista-mx .con-capas .controles-mapa {
+.controles-mapa { display: none; }
+.con-capas .controles-mapa {
   display: flex; flex-direction: column; align-items: stretch; gap: 4px; flex-wrap: nowrap; overflow: visible; z-index: 840; top: calc(var(--hueco) + 52px); left: var(--hueco); right: auto;
   width: 250px; max-width: calc(100% - 2 * var(--hueco)); padding: 12px 14px; border-radius: 14px; background: var(--papel); backdrop-filter: none; -webkit-backdrop-filter: none; font-size: 14px;
 }
-.vista-mx .con-capas .controles-mapa .segmentado { margin-bottom: 4px; }
-.vista-mx .con-capas .interruptor { min-height: 40px; }
+.con-capas .controles-mapa .segmentado { margin-bottom: 4px; }
+.con-capas .interruptor { min-height: 40px; }
 .segmentado label:has(input:disabled) { opacity: .45; cursor: not-allowed; }
-@media screen { .vista-mx .titular { display: none; } }
+@media screen { .titular { display: none; } }
 
 /* Leyenda en una línea */
 .tira { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
 .tira span { font-size: 12px; color: var(--suave); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tira i { display: block; height: 11px; margin-bottom: 5px; box-shadow: 0 0 0 1px var(--linea); }
 .tira-ext { display: flex; justify-content: space-between; margin-top: 3px; font-weight: 600; font-size: 12px; }
-.vista-mx .leyenda { max-width: 350px; width: 350px; }
+.leyenda { max-width: 350px; width: 350px; }
 
 /* Panel por pregunta */
 .cabeza-estado { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
-.vista-mx .resp-titulo { font-family: var(--display); font-weight: 400; font-size: 29px; line-height: 1.12; letter-spacing: -.01em; margin-bottom: 8px; }
-.vista-mx .contenido > .pestana > .respuesta:first-child { margin-top: 0; }
+.resp-titulo { font-family: var(--display); font-weight: 400; font-size: 29px; line-height: 1.12; letter-spacing: -.01em; margin-bottom: 8px; }
+.contenido > .pestana > .respuesta:first-child { margin-top: 0; }
 .volver-pregunta { border: 0; background: none; color: var(--productor); font: 600 14px var(--ui); min-height: 44px; padding: 0; margin: -8px 0 6px; cursor: pointer; }
 .resp-cifras .mes { display: inline; font: inherit; color: inherit; margin: 0; text-transform: capitalize; }
 .resp-meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; height: 112px; }
@@ -1120,7 +1120,8 @@ body:not(.vista-mx) .preguntas, body:not(.vista-mx) .solo-mx, body:not(.vista-mx
 .rank-lados { display: flex; gap: 4px; margin-bottom: 6px; font-size: 14px; }
 .rank-lados button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linea); background: none; color: var(--suave); font: 500 13px var(--ui); cursor: pointer; }
 .rank-lados button[aria-pressed=true] { background: var(--activo-bg); color: var(--activo-tx); border-color: var(--activo-bg); }
-.rank-filas button { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 74px; gap: 10px; align-items: center; width: calc(100% + 16px); margin-inline: -8px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font: 400 13.5px/1.25 var(--ui); text-align: left; cursor: pointer; }
+.rank-filas button, .rank-filas .fila-r { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(74px, auto); gap: 10px; align-items: center; width: calc(100% + 16px); margin-inline: -8px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--tinta); font: 400 13.5px/1.25 var(--ui); text-align: left; }
+.rank-filas button { cursor: pointer; }
 .rank-filas button:hover { background: var(--papel-2); }
 .rank-filas i { height: 8px; }
 .rank-filas em { display: block; height: 100%; border-radius: 0 4px 4px 0; }
@@ -1135,13 +1136,16 @@ body:not(.vista-mx) .preguntas, body:not(.vista-mx) .solo-mx, body:not(.vista-mx
   .frase-boton span { flex: 1; text-align: left; }
   select.frase-boton { max-width: none; }
   .catalogo { width: auto; right: var(--hueco); }
-  .vista-mx .panel:not(.expandida) { height: 44dvh; }
-  .vista-mx .leyenda { display: block; width: auto; max-width: none; left: var(--hueco); right: var(--hueco); bottom: calc(44dvh + 6px); padding: 7px 10px; }
-  .vista-mx .leyenda h4 { margin-bottom: 5px; }
-  .vista-mx .leyenda .fila { display: none; }
-  .vista-mx .leaflet-bottom.leaflet-right { bottom: calc(44dvh + 78px); }
-  .vista-mx .resp-titulo { font-size: 26px; }
+  .panel:not(.expandida) { height: 44dvh; }
+  .leyenda { display: block; width: auto; max-width: none; left: var(--hueco); right: var(--hueco); bottom: calc(44dvh + 6px); padding: 7px 10px; }
+  .leyenda h4 { margin-bottom: 5px; }
+  .leyenda:has(.tira) .fila { display: none; }
+  .leaflet-bottom.leaflet-right { bottom: calc(44dvh + 78px); }
+  .resp-titulo { font-size: 26px; }
   .rank-filas button, .rank-lados button { min-height: 44px; }
 }
 @media (max-width: 520px) { .preguntas b { font-size: 14px; } .marca h1 { font-size: 20px; } #btnAnalizar { display: none; } }
-@media print { .preguntas, .boton-capas, .volver-pregunta, .frase, .rank-lados { display: none !important; } .vista-mx .leyenda { width: auto; max-width: none; } }
+@media print { .preguntas, .boton-capas, .volver-pregunta, .frase, .rank-lados { display: none !important; } .leyenda { width: auto; max-width: none; } }
+.con-capas .grupo-capas { display: contents; }
+.con-capas #fuenteSub, .con-capas #fuenteLatam { padding: 4px 0; margin: 0; }
+.leyenda:empty { display: none; }

@@ -2302,6 +2302,95 @@ EXTRA.update({
 })
 
 
+# Fase 4 del rediseño (24 dic 2026): las preguntas en los demás lugares (js/lugares.js)
+_PLURAL = {es.lower(): en.lower() for es, en in _NIVELES.items()}
+_SINGULAR = {"estado": "state", "departamento": "department", "provincia": "province", "región": "region", "comunidad autónoma": "autonomous community",
+             "prefectura": "prefecture", "voivodato": "voivodeship", "estado o territorio": "state or territory", "provincia o territorio": "province or territory"}
+for _es, _en in _PLURAL.items():
+    EXTRA[f"En @, # de # {_es} no cubren su consumo de @"] = f"In @, # of # {_en} do not cover their @ consumption"
+for _es, _en in _SINGULAR.items():
+    EXTRA[f"Cuánto de su consumo cubre cada {_es}"] = f"How much of its consumption each {_en} covers"
+    EXTRA[f"Parte importada del consumo de cada {_es} (estimada)"] = f"Imported share of each {_en}'s consumption (estimated)"
+EXTRA.update({
+    "¿Cuánto le compra a @?": "How much does it buy from @?", "¿A quién le puede vender @?": "Who can @ sell to?", "¿Qué precio se espera?": "What price is expected?",
+    "Cada lugar muestra las preguntas que tienen datos.": "Each place shows the questions its data can answer.",
+    "Abasto, Precios, Exportar o Lo que viene. El mapa y el panel contestan juntos. Cada lugar muestra las preguntas que tienen datos.": "Supply, Prices, Export or What is coming. The map and the panel answer together. Each place shows the questions its data can answer.",
+    "En # semanas el kilo de @ podría subir de US$# a US$#": "In # weeks a kilo of @ could rise from US$# to US$#", "En # semanas el kilo de @ podría bajar de US$# a US$#": "In # weeks a kilo of @ could fall from US$# to US$#",
+    "El cambio esperado es menor que el error habitual: puede quedar igual o ir al revés.": "The expected change is smaller than the usual error: it may stay the same or go the other way.",
+    "Volver al mundo": "Back to the world", "# mil t · #%": "#k t · #%", "# t · #%": "# t · #%", "# Mt · #%": "# Mt · #%", "# mil t · <#%": "#k t · <#%", "# t · <#%": "# t · <#%",
+    "Mayor ruta: @ → Europa, # Mt": "Largest route: @ → Europe, # Mt", "Mayor ruta: @ → Europa, # mil t": "Largest route: @ → Europe, #k t", "Mayor ruta: @ → Asia y Oceanía, # Mt": "Largest route: @ → Asia and Oceania, # Mt", "Mayor ruta: @ → Asia y Oceanía, # mil t": "Largest route: @ → Asia and Oceania, #k t",
+    "En @ la FAO reporta # t en #; el SIAP registra # mil t en # Para comparar países se usa FAOSTAT en todos.": "For @ FAO reports # t in #; SIAP records #k t in # To compare countries, FAOSTAT is used for all.",
+    "@ y pepinillo.": "@ and gherkin.", "@ y @.": "@ and @.", "@ es el mayor productor de @ de la Unión Europea.": "@ is the largest @ producer in the European Union.",
+    "@ y banano juntos (de exportación y de consumo interno), como en la FAO.": "Plantain and @ together (export and domestic), as in FAO.",
+    "Campo e invernadero; incluye el tomate para industria (# Mt de # Mt), como la FAO.": "Field and greenhouse; includes processing tomatoes (# Mt of # Mt), as FAO does.",
+    "La FAO no separa su comercio (va en partidas agregadas como \"otras @\"): el balance supone que todo lo producido se consume en el país, aunque una parte se exporta.": "FAO does not separate its trade (it is in aggregate items such as \"other @\"): the balance assumes all production is consumed in the country, although part of it is exported.",
+    "@ es de los mayores productores de @ del mundo. Su comercio no está en este mapa: el balance supone que lo producido se consume en el país, pero se exporta la mayor parte.": "@ is among the world's largest @ producers. Its trade is not in this map: the balance assumes production is consumed in the country, but most of it is exported.", "Este dato solo existe para todo el país.": "This figure only exists for the whole country.",
+    "@ importa #% de su consumo de @": "@ imports #% of its @ consumption",
+    "@ junta #% de la cosecha.": "@ holds #% of the harvest.", "@ y @ juntan #% de la cosecha.": "@ and @ hold #% of the harvest.", "@, @ y @ juntan #% de la cosecha.": "@, @ and @ hold #% of the harvest.",
+    "produce al año": "grown per year", "Consumo": "Consumption", "Importa más de lo que consume: una parte se vuelve a exportar.": "It imports more than it consumes: part of it is re-exported.",
+    "El excedente sale al resto del país o al extranjero.": "The surplus goes to the rest of the country or abroad.", "La diferencia tiene que llegar del resto del país o de fuera.": "The difference has to come from the rest of the country or from abroad.",
+    "Cosecha y consumo, al año": "Harvest and consumption, per year", "De dónde se abastece": "Where its supply comes from",
+    "Llega de otros países (estimado)": "From other countries (estimated)", "Llega del resto del país (estimado)": "From the rest of the country (estimated)",
+    "Su consumo se calcula con su población y el consumo promedio del país.": "Its consumption is worked out from its population and the country's average consumption.",
+    "Detalle": "Detail", "Qué produce, qué consume y qué importa": "What it grows, consumes and imports", "Fuentes, consumo y qué parte es estimada": "Sources, consumption and what is estimated",
+    "No hay datos de comercio de @ para @": "There is no @ trade data for @", "FAOSTAT no lo reporta por separado.": "FAOSTAT does not report it separately.",
+    "@ importa @, pero no le compra a @": "@ imports @, but does not buy from @", "@ casi no importa @": "@ hardly imports any @",
+    "@ aporta #% de lo que importa.": "@ supplies #% of its imports.", "@ aporta <#% de lo que importa.": "@ supplies <#% of its imports.", "Su primer proveedor es @.": "Its top supplier is @.",
+    "importa al año": "imported per year", "paga por importarlo": "paid for imports", "A quién le compra": "Who it buys from", "A quién le vende": "Who it sells to",
+    "Entrada del producto mexicano:": "Entry of Mexican product:", "Ver todo lo que compra @ →": "See everything @ buys →", "Detalle del comercio": "Trade detail",
+    "La caja de @ se vende en US$# al mayoreo": "A box of @ sells for US$# wholesale", "El kilo de @ se vende en US$# al mayoreo": "A kilo of @ sells for US$# wholesale",
+    "El kilo de @ se vendió en US$# al mayoreo en #": "A kilo of @ sold for US$# wholesale in #", "El USDA no publica un precio de mayoreo de @": "USDA does not publish a wholesale price for @",
+    ", origen @, semana del": ", @ origin, week of", ", origen Todos los orígenes, semana del": ", all origins, week of", ", origen , semana del": ", week of",
+    "mayoreo, #": "wholesale, #", "de las cotizaciones es de @": "of quotes are from @", "al cruzar la frontera, #": "at the border, #",
+    "Mayoreo en @ # US$ por kilo": "Wholesale in @ # US$ per kilo", "Mayoreo en @ # US$ por caja": "Wholesale in @ # US$ per box",
+    "Precio al que revende el mayorista en las ciudades que cotiza el USDA.": "Price at which wholesalers resell in the cities USDA quotes.",
+    "Ciudades más caras": "Priciest cities", "Más baratas": "Cheapest",
+    "No hay precio de mayoreo de @ en @": "There is no wholesale price for @ in @", "InfoHort no lo cotiza en Toronto ni en Montreal.": "InfoHort does not quote it in Toronto or Montreal.",
+    "El kilo de @ de @ se vende en US$# al mayoreo en @": "A kilo of @ from @ sells for US$# wholesale in @", "El kilo de @ se vende en US$# al mayoreo en @": "A kilo of @ sells for US$# wholesale in @",
+    "Mediana del último año en Toronto y Montreal.": "Median of the last year in Toronto and Montreal.",
+    "Mediana del último año en Toronto y Montreal. No hubo suficiente producto mexicano para dar su precio.": "Median of the last year in Toronto and Montreal. There was not enough Mexican product to give its price.",
+    "de @": "from @", "de otros países": "from other countries", "Precio por kilo según el origen": "Price per kilo by origin",
+    "No hay precio de @ en @": "There is no @ price in @", "La Comisión Europea no lo publica.": "The European Commission does not publish it.",
+    "En @ al productor le pagaron US$# por kilo de @": "In @ growers were paid US$# per kilo of @", "Precio al salir de la empacadora, mediana de #": "Price leaving the packing house, # median",
+    "Estos son los países europeos que sí lo publican.": "These are the European countries that do publish it.", "por kilo": "per kilo", "por kilo, en euros": "per kilo, in euros",
+    "@, en la frontera con @": "@, at the border with @", "@, en la frontera": "@, at the border", "Precio por kilo, #": "Price per kilo, #",
+    "Cargando el pronóstico…": "Loading the forecast…",
+    "En # semanas el kilo de @ seguiría cerca de US$#": "In # weeks a kilo of @ would stay near US$#", "En # semanas el kilo de @ subiría de US$# a US$#": "In # weeks a kilo of @ would rise from US$# to US$#", "En # semanas el kilo de @ bajaría de US$# a US$#": "In # weeks a kilo of @ would fall from US$# to US$#",
+    "Precio al mayoreo en @, según años anteriores y las últimas semanas.": "Wholesale price in @, based on previous years and recent weeks.", "Precio en la frontera en @, según años anteriores y las últimas semanas.": "Border price in @, based on previous years and recent weeks.",
+    "última semana": "last week", "en # semanas": "in # weeks", "se equivoca en promedio": "average error", "Precio esperado por semana, US$ por kilo": "Expected price by week, US$ per kilo",
+    "No anticipa heladas, plagas ni cambios de aranceles. Úsalo como orientación.": "It does not anticipate frost, pests or tariff changes. Use it as guidance.",
+    "Se esperan # t de @ en las próximas # semanas": "# t of @ are expected over the next # weeks", "Se esperan # mil t de @ en las próximas # semanas": "#k t of @ are expected over the next # weeks", "Se esperan # Mt de @ en las próximas # semanas": "# Mt of @ are expected over the next # weeks",
+    "No hay historia suficiente para pronosticar @": "There is not enough history to forecast @", "No hay historia suficiente para pronosticar el precio.": "There is not enough history to forecast the price.",
+    "#% llegaría de @. No hay historia suficiente para pronosticar el precio.": "#% would come from @. There is not enough history to forecast the price.",
+    "Embarques esperados en # semanas": "Shipments expected in # weeks", "Otros países": "Other countries",
+    "Es lo que se embarcó en esas semanas en años anteriores, ajustado por el nivel reciente. Solo cuenta lo que reporta el USDA.": "What was shipped in those weeks in previous years, adjusted for the recent level. It only counts what USDA reports.",
+    "A # de # países no les alcanza su propia producción de @": "# of # countries do not grow enough @ for themselves",
+    "@ es el primer productor, con #% del total.": "@ is the top producer, with #% of the total.", "@ produce #% del total; @ es el lugar #": "@ grows #% of the total; @ ranks #", "@ produce #% del total.": "@ grows #% of the total.",
+    "se producen al año": "grown per year", "produce @": "grown in @", "se exportan": "exported", "Quién produce más": "Top producers",
+    "El consumo de cada país es su cosecha más lo que importa menos lo que exporta. Países de más de un millón de habitantes.": "Each country's consumption is its harvest plus imports minus exports. Countries with more than one million people.",
+    "FAOSTAT no reporta @ en @": "FAOSTAT does not report @ in @", "Sus demás productos": "Its other products", "Todos sus productos": "All its products",
+    "Es el lugar # de # productores, con #% del total.": "It ranks # of # producers, with #% of the total.", "Es el lugar # de # productores, con <#% del total.": "It ranks # of # producers, with <#% of the total.", "Todo lo que consume llega de fuera.": "Everything it consumes comes from abroad.",
+    "Queda para consumo": "Left for consumption", "Diez años": "Ten years", "Fuente y definición de consumo": "Source and definition of consumption",
+    "@ exporta US$# mil M de @": "@ exports US$#B of @", "@ exporta US$# M de @": "@ exports US$# M of @", "@ exporta < US$# M de @": "@ exports < US$# M of @", "@ casi no comercia @": "@ hardly trades @", "@ casi no exporta @": "@ hardly exports any @",
+    "Es #% de lo que se exporta.": "It is #% of what is exported.", "Es <#% de lo que se exporta.": "It is <#% of what is exported.",
+    "por kilo exportado": "per kilo exported", "paga por kilo": "paid per kilo", "es de @": "is from @", "Con quién comercia": "Who it trades with", "Clientes y proveedores": "Customers and suppliers",
+    "@ trae de @ #% de lo que importa de @": "@ gets #% of its @ imports from @", "@ no le compra @ a @": "@ does not buy @ from @",
+    "Hoy su mercado está cerrado para el producto mexicano.": "Its market is currently closed to Mexican product.",
+    "Compra US$# mil M al año a otros países.": "It buys US$#B a year from other countries.", "Compra US$# M al año a otros países.": "It buys US$# M a year from other countries.", "Compra < US$# M al año a otros países.": "It buys < US$# M a year from other countries.",
+    "Compra US$# mil M al año a otros países, sobre todo a @.": "It buys US$#B a year from other countries, mainly @.", "Compra US$# M al año a otros países, sobre todo a @.": "It buys US$# M a year from other countries, mainly @.",
+    "@ es donde más @ puede ganar @": "@ is where there is most @ to win for @", "de lo que se exporta": "of what is exported", "Quién exporta más, en valor": "Top exporters, by value",
+    "Los países con el mercado cerrado al producto mexicano no se cuentan. @ y @ compran sobre todo para revender a Europa: por eso no van en el titular.": "Countries whose market is closed to Mexican product are not counted. @ and @ buy mostly to resell across Europe, so they are not in the headline.",
+    "Los países con el mercado cerrado al producto mexicano no se cuentan. @ y @ compran sobre todo para revender a @: por eso no van en el titular.": "Countries whose market is closed to Mexican product are not counted. @ and @ buy mostly to resell across @, so they are not in the headline.",
+    "Mercados por ganar": "Markets to win", "Ya le compran a @": "Already buy from @", "Precios y requisitos": "Prices and requirements",
+    "Cuánto de su consumo cubre cada país": "How much of its consumption each country covers", "Mercado por ganar para @": "Market to win for @", "Poco": "Little", "Mucho": "A lot",
+    "Consumo por persona contra el promedio": "Consumption per person vs. the average", "Rendimiento contra el promedio": "Yield vs. the average",
+})
+_ES_PCT = ("", "<")
+for _p in _ES_PCT:
+    EXTRA[f"@ trae de @ {_p}#% de lo que importa de @"] = f"@ gets {_p}#% of its @ imports from @"
+EXTRA.update(variantes({"@ le vende {t} de @: #% de lo que consume @": "@ sells {t} of @: #% of what @ consumes", "@ le vende {t} de @: <#% de lo que consume @": "@ sells {t} of @: <#% of what @ consumes"}))
+
+
 
 if __name__ == "__main__":
     main()

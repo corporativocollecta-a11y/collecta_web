@@ -18,7 +18,6 @@
     metricaLatam: "auto",
     paisSub: null,         // país de la vista por regiones (código de window.SUBNACIONAL)
     regionSub: null,       // región seleccionada en esa vista
-    metricaSub: "auto",
     nivel: "estatal",      // "estatal" | "municipal"
     municipio: null,       // CVEGEO seleccionado
     metricaMun: "produccion",
@@ -47,7 +46,7 @@
     // Arriba: barra de capas y titular; en móvil, abajo: la hoja del panel
     const tit = document.getElementById("titular").getBoundingClientRect();
     const arriba = Math.max(60, tit.height ? tit.bottom - caja.top - (ancho ? 40 : 0) : 0);
-    const abajo = ancho ? 16 : (document.querySelector(".panel")?.offsetHeight ?? 0) + (estado.region === "mx" ? document.getElementById("leyenda").offsetHeight + 6 : 0) + 12;
+    const abajo = ancho ? 16 : (document.querySelector(".panel")?.offsetHeight ?? 0) + document.getElementById("leyenda").offsetHeight + 18;
     mapa.stop();
     mapa.fitBounds(estado.region === "latam" ? LATINOAMERICA : estado.region === "global" ? MUNDO : estado.region === "sub" ? Subnacional.datos().limites : MEXICO, { paddingTopLeft: [izq, arriba], paddingBottomRight: [der, abajo], animate: animar });
   }
@@ -201,8 +200,8 @@
   const capaSub = Subnacional.crearCapa(mapa);
   const capaEUA = window.PreciosEUA ? PreciosEUA.crearCapa(mapa) : null;
   const capaEmb = window.Embarques ? Embarques.crearCapa(mapa) : null;
-  const verEmbarques = () => capaEmb && estado.paisSub === "US" && document.getElementById("verEmbarquesEUA").checked;
-  const verPreciosEUA = () => capaEUA && estado.paisSub === "US" && document.getElementById("verMercadosEUA").checked && PreciosEUA.disponible(estado.producto);
+  const verEmbarques = () => capaEmb && estado.paisSub === "US" && preguntaMapa() === "viene" && document.getElementById("verEmbarquesEUA").checked;
+  const verPreciosEUA = () => capaEUA && estado.paisSub === "US" && preguntaMapa() === "precios" && document.getElementById("verMercadosEUA").checked && PreciosEUA.disponible(estado.producto);
 
   function dibujarMapa() {
     guardarURL();
@@ -213,12 +212,11 @@
     if (estado.region === "sub") {
       capaPrecios.ocultar(); capaMunicipal.ocultar(); capaCentrales.remove(); capaLatam.ocultar(); capaComercio.ocultar();
       const R = Subnacional.calcular(estado.producto);
-      capaSub.dibujar(R, estado.metricaSub, estado.regionSub, document.getElementById("verImportSub").checked,
-        Subnacional.meta(estado.producto).color, id => { estado.regionSub = id; activarTab("entidad"); dibujarMapa(); renderRegionSub(); abrirHoja(); },
-        verVolumen());
+      const q = preguntaMapa(), metrica = q === "exportar" ? "imp" : q === "abasto" ? "auto" : "neutro", conImport = q === "exportar" && document.getElementById("verImportSub").checked;
+      capaSub.dibujar(R, metrica, estado.regionSub, conImport, Subnacional.meta(estado.producto).color, id => elegirRegion(estado.regionSub === id ? null : id), verVolumen());
       capaSub.mostrar();
-      document.getElementById("leyenda").innerHTML = Subnacional.leyendaHTML(estado.metricaSub, Subnacional.nombre(estado.producto), verVolumen()) +
-        (document.getElementById("verImportSub").checked && R.imp > 0 && R.C?.origenes?.length ? `<div class="fila"><span class="sw linea" style="--c:${Paleta.tokens().importa}"></span><span>Importación: reparto por región estimado</span></div>` : "") +
+      document.getElementById("leyenda").innerHTML = Subnacional.leyendaHTML(metrica) +
+        (conImport && R.imp > 0 && R.C?.origenes?.length ? `<div class="fila"><span class="sw linea" style="--c:${Paleta.tokens().importa}"></span><span>Importación: reparto por región estimado</span></div>` : "") +
         (verPreciosEUA() ? capaEUA.leyendaHTML() : "") + (verEmbarques() ? capaEmb.leyendaHTML() : "");
       if (verEmbarques()) { capaEmb.dibujar(estado.producto); capaEmb.mostrar(); } else capaEmb?.ocultar();
       if (verPreciosEUA()) { capaEUA.dibujar(estado.producto); capaEUA.mostrar(); } else capaEUA?.ocultar();
@@ -230,13 +228,14 @@
     if (estado.region !== "mx") {
       capaPrecios.ocultar(); capaMunicipal.ocultar(); capaCentrales.remove();
       const R = Latam.calcular(estado.producto);
-      capaLatam.dibujar(R, estado.metricaLatam, estado.pais, id => { estado.pais = id; activarTab("entidad"); dibujarMapa(); renderPaisLatam(); abrirHoja(); }, verVolumen());
+      const exporta = preguntaMapa() === "exportar", metrica = exporta ? "opp" : estado.metricaLatam;
+      capaLatam.dibujar(R, metrica, estado.pais, id => elegirRegion(estado.pais === id ? null : id), verVolumen());
       capaLatam.mostrar();
-      if (Latam.comercioDisponible() && document.getElementById("verRutas").checked) {
+      if (exporta && Latam.comercioDisponible() && document.getElementById("verRutas").checked) {
         capaComercio.dibujar(estado.producto, Subnacional.meta(estado.producto).color, estado.pais);
         capaComercio.mostrar();
       } else capaComercio.ocultar();
-      document.getElementById("leyenda").innerHTML = Latam.leyendaHTML(R, estado.metricaLatam, Latam.nombre(estado.producto), verVolumen());
+      document.getElementById("leyenda").innerHTML = Latam.leyendaHTML(R, metrica);
       return;
     }
     capaLatam.ocultar();
@@ -649,7 +648,7 @@
   function abrirMercado(id) {
     estado.mercado = id;
     // En Mundo y Latinoamérica el país comprador se resalta en el mapa con sus rutas de comercio
-    if ((estado.region === "latam" || estado.region === "global") && Latam.datos().paises[id]) { estado.pais = id; dibujarMapa(); renderPaisLatam(); }
+    if ((estado.region === "latam" || estado.region === "global") && Latam.datos().paises[id]) { estado.pais = id; dibujarMapa(); }
     activarTab("exportar"); abrirHoja();
     renderMercado();
     guardarURL();
@@ -668,9 +667,7 @@
     if (estado.mercado && window.Mercado) return renderMercado();
     const cont = document.getElementById("tab-exportar");
     if (estado.region === "mx") return renderExportar();
-    if (estado.region === "sub") cont.innerHTML = Subnacional.exportarHTML(Subnacional.calcular(estado.producto));
-    else cont.innerHTML = Latam.exportarHTML(Latam.calcular(estado.producto));
-    enlazarMercados(cont);
+    pintarLugar("exportar");
   }
 
   function cambiarNivel(nivel) {
@@ -1127,74 +1124,71 @@
 
   // ---------- Vista Latinoamérica (FAOSTAT) ----------
   function renderLatam() {
-    if (/^maiz_/.test(estado.producto) && Latam.disponible("maiz")) estado.producto = "maiz";
-    if (!Latam.disponible(estado.producto)) estado.producto = Latam.claves()[0];
+    productoDelLugar();
     indicadores = Latam.indicadores();
     renderLista();
     const R = Latam.calcular(estado.producto);
     const cont = document.getElementById("tab-resumen");
     cont.innerHTML = Latam.resumenHTML(indicadores);
     cont.querySelectorAll("tr.clic[data-prod]").forEach(tr => tr.onclick = () => seleccionarProducto(tr.dataset.prod, true));
-    const bal = document.getElementById("tab-balance");
-    bal.innerHTML = Latam.productoHTML(R, Subnacional.meta(estado.producto));
-    bal.querySelectorAll("tr.clic[data-pais]").forEach(tr => tr.onclick = () => {
-      estado.pais = tr.dataset.pais; activarTab("entidad"); dibujarMapa(); renderPaisLatam();
-    });
-    renderExportarActual();
-    dibujarMapa();
-    renderPaisLatam();
+    renderLugares();
   }
 
-  function renderPaisLatam() {
-    const cont = document.getElementById("tab-entidad");
-    if (!estado.pais) {
-      cont.innerHTML = '<p class="sub">Haz clic en un país del mapa o de la tabla de productores para ver su portafolio.</p>';
-      return;
-    }
-    cont.innerHTML = Latam.paisHTML(estado.pais, estado.producto);
-    document.getElementById("volverRegion").onclick = e => {
-      e.preventDefault(); estado.pais = null; activarTab("balance"); dibujarMapa(); renderPaisLatam();
-    };
-    cont.querySelectorAll("tr.clic[data-prod]").forEach(tr => tr.onclick = () => { estado.producto = tr.dataset.prod; render(); activarTab("balance"); });
+  // ---------- Preguntas en los demás lugares (js/lugares.js) ----------
+  const seleccionLugar = () => estado.region === "sub" ? estado.regionSub : estado.pais;
+  function pintarLugar(q) {
+    const cont = document.getElementById("tab-" + q), region = estado.region, k = estado.producto, pais = estado.paisSub;
+    // si al llegar un archivo diferido la persona ya cambió de lugar o de producto, no se repinta
+    const otraVez = () => { if (estado.region === region && estado.producto === k && estado.paisSub === pais && !(q === "exportar" && estado.mercado)) pintarLugar(q); };
+    cont.innerHTML = Lugares.html(q, region, k, seleccionLugar(), otraVez);
+    cont.querySelectorAll("[data-estado], tr.clic[data-region], tr.clic[data-pais]").forEach(x => x.onclick = () => elegirRegion(x.dataset.estado ?? x.dataset.region ?? x.dataset.pais));
+    cont.querySelectorAll("tr.clic[data-prod]").forEach(tr => tr.onclick = () => { estado.producto = tr.dataset.prod; render(); });
+    cont.querySelectorAll("[data-volver]").forEach(b => b.onclick = () => elegirRegion(null));
+    enlazarMercados(cont);
+  }
+  function renderLugares() {
+    // Precios y pronóstico bajan archivos: solo se pintan cuando se abren (activarTab)
+    ["abasto", "exportar"].forEach(q => { if (q !== "exportar" || !estado.mercado) pintarLugar(q); });
+    if (estado.mercado) renderMercado();
+    if (["precios", "viene"].includes(tabActiva())) pintarLugar(tabActiva());
+    dibujarMapa();
+  }
+  // Elegir una región o un país (o null para volver) sin cambiar de pregunta
+  function elegirRegion(id) {
+    if (estado.region === "sub") estado.regionSub = id; else estado.pais = id;
+    estado.mercado = null;
+    if (!PREGUNTAS.includes(tabActiva())) activarTab(estado.pregunta);
+    renderLugares();
+    document.querySelector(".contenido").scrollTop = 0;
+    if (id != null) abrirHoja();
   }
 
   // ---------- Vista por país con regiones (motor común) ----------
   function renderSub() {
-    if (!Subnacional.disponible(estado.producto)) estado.producto = Subnacional.claves()[0];
+    productoDelLugar();
     indicadores = Subnacional.indicadores();
     renderLista();
     const cont = document.getElementById("tab-resumen");
     cont.innerHTML = Subnacional.resumenHTML(indicadores);
     cont.querySelectorAll("tr.clic[data-prod]").forEach(tr => tr.onclick = () => seleccionarProducto(tr.dataset.prod, true));
-    const bal = document.getElementById("tab-balance");
-    bal.innerHTML = Subnacional.productoHTML(Subnacional.calcular(estado.producto));
-    bal.querySelectorAll("tr.clic[data-region]").forEach(tr => tr.onclick = () => {
-      estado.regionSub = tr.dataset.region; activarTab("entidad"); dibujarMapa(); renderRegionSub();
-    });
-    renderExportarActual();
-    dibujarMapa();
-    renderRegionSub();
+    renderLugares();
   }
 
-  function renderRegionSub() {
-    const cont = document.getElementById("tab-entidad");
-    if (!estado.regionSub) {
-      cont.innerHTML = `<p class="sub">Haz clic en ${Subnacional.unReg()} del mapa o de la tabla de productores para ver su portafolio.</p>`;
-      return;
+  // Si el lugar no tiene el producto elegido, se pasa a uno que sí (en México el maíz se separa por color)
+  function productoDelLugar() {
+    if (estado.region === "sub") { if (!Subnacional.disponible(estado.producto)) estado.producto = Subnacional.disponible("jitomate") ? "jitomate" : Subnacional.claves()[0]; }
+    else if (estado.region !== "mx") {
+      if (/^maiz_/.test(estado.producto) && Latam.disponible("maiz")) estado.producto = "maiz";
+      if (!Latam.disponible(estado.producto)) estado.producto = Latam.claves()[0];
     }
-    cont.innerHTML = Subnacional.regionHTML(estado.regionSub);
-    document.getElementById("volverPaisSub").onclick = e => {
-      e.preventDefault(); estado.regionSub = null; activarTab("balance"); dibujarMapa(); renderRegionSub();
-    };
-    cont.querySelectorAll("tr.clic[data-prod]").forEach(tr => tr.onclick = () => { estado.producto = tr.dataset.prod; render(); activarTab("balance"); });
   }
-
   function cambiarRegion(region) {
     estado.region = region;
     estado.pais = null;
     estado.regionSub = null;
     if (region === "latam" || region === "global") Latam.usar(region);
     if (region === "sub") Subnacional.usar(estado.paisSub);
+    productoDelLugar();   // antes de tocar pestañas o mapa: el producto puede no existir en el lugar nuevo
     const latam = region !== "mx";
     document.getElementById("ctrlSub").hidden = region !== "sub";
     document.getElementById("ctrlMercadosEUA").hidden = !(region === "sub" && estado.paisSub === "US" && window.PRECIOS_EUA);
@@ -1214,12 +1208,9 @@
     } else {
       cambiarNivel(estado.nivel);
     }
-    document.querySelector('.tab[data-tab="simulador"]').hidden = latam;
-    const nivelSub = region === "sub" ? Subnacional.datos().nivel : "";
-    document.querySelector('.tab[data-tab="entidad"]').textContent = region === "sub" ? nivelSub.charAt(0).toUpperCase() + nivelSub.slice(1) : latam ? "País" : "Entidad";
+    ponerPreguntas();
     const t0 = tabActiva();
-    if (latam && ["simulador", "abasto", "precios", "viene"].includes(t0)) activarTab("balance");
-    if (!latam && ["balance", "entidad"].includes(t0)) activarTab(estado.pregunta);
+    if (latam && t0 === "simulador" || PREGUNTAS.includes(t0) && !(t0 in Lugares.preguntas(region, estado.paisSub))) activarTab("abasto");
     actualizarAviso();
     encuadrar();
     render();
@@ -1257,19 +1248,34 @@
     render();
   }
 
-  // En México las vistas son las cuatro preguntas (más Todos los productos, Simulador y Fuentes); en las demás regiones,
-  // las pestañas de siempre. "balance" y "entidad" de enlaces y módulos anteriores se traducen a la pregunta vigente.
+  // Las vistas son las preguntas que cada lugar puede contestar, más Todos los productos, Simulador (México) y Fuentes.
+  // "balance" y "entidad" de enlaces y módulos anteriores se traducen a la pregunta vigente.
   const PREGUNTAS = ["abasto", "precios", "exportar", "viene"];
   const tabActiva = () => document.querySelector(".pestana.activo")?.id.slice(4) ?? "abasto";
+  // Botones de pregunta del lugar actual, con su texto
+  function ponerPreguntas() {
+    const q = Lugares.preguntas(estado.region, estado.paisSub), nav = document.getElementById("preguntas");
+    nav.style.setProperty("--n", Object.keys(q).length);
+    nav.querySelectorAll(".tab").forEach(b => {
+      const t = q[b.dataset.tab], s = b.querySelector("span");
+      b.hidden = !t;
+      if (t && s.dataset.es !== t) { s.dataset.es = t; s.textContent = t; }
+    });
+  }
   function activarTab(nombre) {
     const mx = estado.region === "mx", antes = tabActiva();
-    if (mx && (nombre === "balance" || nombre === "entidad")) nombre = estado.pregunta;
-    if (!mx && ["abasto", "precios", "viene"].includes(nombre)) nombre = "balance";
-    if (mx && PREGUNTAS.includes(nombre)) estado.pregunta = nombre;
+    if (["balance", "entidad", "producto"].includes(nombre)) nombre = estado.pregunta;
+    if (PREGUNTAS.includes(nombre) && !(nombre in Lugares.preguntas(estado.region, estado.paisSub))) nombre = "abasto";
+    if (!mx && nombre === "simulador") nombre = "abasto";
+    if (PREGUNTAS.includes(nombre)) estado.pregunta = nombre;
     document.querySelectorAll(".tab").forEach(t => { const si = t.dataset.tab === nombre; t.classList.toggle("activo", si); t.setAttribute("aria-selected", String(si)); });
     document.querySelectorAll(".pestana").forEach(p => p.classList.toggle("activo", p.id === "tab-" + nombre));
-    document.getElementById("volverPregunta").hidden = !mx || PREGUNTAS.includes(nombre);
+    document.getElementById("volverPregunta").hidden = PREGUNTAS.includes(nombre);
     if (antes !== nombre) document.querySelector(".contenido").scrollTop = 0;
+    if (!mx && antes !== nombre && urlLista) {
+      if (nombre === "precios" || nombre === "viene") pintarLugar(nombre);
+      dibujarMapa();
+    }
     if (mx && res && antes !== nombre) {
       // Precios y Exportar no tienen dato por municipio; en las otras dos el color municipal sigue a la pregunta
       const nivelMun = document.querySelector("input[name=nivel][value=municipal]");
@@ -1305,12 +1311,12 @@
     const tab = tabActiva();
     const v = estado.region === "sub" ? estado.paisSub : estado.region;
     const sel = estado.region === "sub" ? estado.regionSub : estado.region === "mx" ? (estado.entidadElegida ? estado.entidad : null) : estado.pais;
-    const m = estado.region === "sub" ? estado.metricaSub : estado.region === "mx" ? null : estado.metricaLatam;
+    const m = estado.region === "latam" || estado.region === "global" ? (estado.metricaLatam === "auto" ? null : estado.metricaLatam) : null;
     const q = new URLSearchParams({ v, p: estado.producto });
     if (m) q.set("m", m);
     if (estado.region === "mx" && estado.nivel === "municipal") { q.set("n", "mun"); if (estado.metricaMun !== "produccion") q.set("mm", estado.metricaMun); }
     if (sel) q.set("s", sel);
-    if (tab !== (estado.region === "mx" ? "abasto" : "resumen")) q.set("t", tab);
+    if (tab !== "abasto") q.set("t", tab);
     if (estado.mercado && tab === "exportar") q.set("mc", estado.mercado);
     if (window.Idioma ? Idioma.activo() : idiomaInicial === "en") q.set("l", "en");
     // La comparación abierta también viaja en el enlace (antes de que cargue js/comparar.js se conserva la del enlace recibido)
@@ -1335,17 +1341,19 @@
     if (q.get("p")) estado.producto = q.get("p");
     estado.mercado = q.get("mc") || null;
     let tab = q.get("t");
+    // Enlaces anteriores de otros lugares: Producto y País → Abasto; el color de oportunidad o de importación → Exportar
+    if (v !== "mx" && (!tab || ["balance", "entidad", "producto"].includes(tab))) tab = ["opp", "imp"].includes(q.get("m")) ? "exportar" : "abasto";
+    if (v !== "mx" && PREGUNTAS.includes(tab)) estado.pregunta = tab;
     if (v === "latam" || v === "global") {
-      if (q.get("m")) { estado.metricaLatam = q.get("m"); document.getElementById("metricaLatam").value = q.get("m"); }
+      estado.metricaLatam = ["pc", "rend"].includes(q.get("m")) ? q.get("m") : "auto"; document.getElementById("metricaLatam").value = estado.metricaLatam;
       document.querySelector(`input[name=region][value=${v}]`).checked = true;
       cambiarRegion(v);
-      if (q.get("s")) { estado.pais = q.get("s"); dibujarMapa(); renderPaisLatam(); }
+      if (q.get("s")) { estado.pais = q.get("s"); renderLugares(); }
     } else if (v !== "mx" && window.SUBNACIONAL?.[v]) {
-      if (q.get("m")) { estado.metricaSub = q.get("m"); document.getElementById("metricaSub").value = q.get("m"); }
       estado.paisSub = v;
       document.getElementById("paisSub").value = v;
       cambiarRegion("sub");
-      if (q.get("s")) { estado.regionSub = q.get("s"); dibujarMapa(); renderRegionSub(); }
+      if (q.get("s")) { estado.regionSub = q.get("s"); renderLugares(); }
     } else {
       estado.entidadElegida = !!q.get("s");
       if (q.get("s")) estado.entidad = q.get("s");
@@ -1423,6 +1431,7 @@
   guia.addEventListener("click", e => { if (e.target === guia) cerrarGuia(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !guia.hidden) cerrarGuia(); });
   try { if (!localStorage.getItem("guiaVista")) guia.hidden = false; } catch (e) {}
+  ponerPreguntas();
   document.querySelectorAll(".tab").forEach(t => t.onclick = () => activarTab(t.dataset.tab));
   document.getElementById("verFlujos").onchange = dibujarMapa;
   document.getElementById("verVolumen").onchange = dibujarMapa;
@@ -1453,7 +1462,6 @@
     if (selectorPais.value) { estado.paisSub = selectorPais.value; cambiarRegion("sub"); }
     else { document.querySelector("input[name=region][value=mx]").checked = true; cambiarRegion("mx"); }
   };
-  document.getElementById("metricaSub").onchange = e => { estado.metricaSub = e.target.value; dibujarMapa(); };
   document.getElementById("verImportSub").onchange = dibujarMapa;
   document.getElementById("verMercadosEUA").onchange = dibujarMapa;
   document.getElementById("verEmbarquesEUA").onchange = dibujarMapa;

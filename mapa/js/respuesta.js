@@ -55,6 +55,7 @@
       `<span class="${j === i ? "alto" : ""}" title="${(en() ? MES_EN : MES)[j]}: ${textos[j]}"><i style="height:${Math.max(2, v / mx * 100).toFixed(0)}%"></i>${(en() ? MES_EN : MES)[j]}</span>`).join("")}</div></figure>`;
   }
 
+  // (id null = fila que no se puede tocar, p. ej. una ciudad)
   // Lista corta de estados con uno o dos lados (les falta / les sobra). lados: [[título, [[id, nombre, valor, texto, color]]]]
   const lado = {};
   function ranking(id, lados) {
@@ -63,7 +64,7 @@
     const act = Math.min(lado[id] ?? 0, lados.length - 1);
     return `<div class="ranking" data-ranking="${id}"><div class="rank-lados" role="group">${lados.length > 1 ? lados.map(([t], i) => `<button type="button" data-lado="${i}" aria-pressed="${i === act}">${t}</button>`).join("") : `<b>${lados[0][0]}</b>`}</div>${lados.map(([, filas], i) => {
       const mx = Math.max(...filas.map(f => Math.abs(f[2]))) || 1;
-      return `<div class="rank-filas"${i === act ? "" : " hidden"}>${filas.slice(0, 5).map(([fid, n, v, t, c]) => `<button type="button" data-estado="${fid}"><span>${n}</span><i><em style="width:${Math.max(2, Math.abs(v) / mx * 100).toFixed(0)}%;background:${c}"></em></i><b>${t}</b></button>`).join("")}</div>`; }).join("")}</div>`;
+      return `<div class="rank-filas"${i === act ? "" : " hidden"}>${filas.slice(0, 5).map(([fid, n, v, t, c]) => `<${fid == null ? 'div class="fila-r"' : `button type="button" data-estado="${fid}"`}><span>${n}</span><i><em style="width:${Math.max(2, Math.abs(v) / mx * 100).toFixed(0)}%;background:${c}"></em></i><b>${t}</b></${fid == null ? "div" : "button"}>`).join("")}</div>`; }).join("")}</div>`;
   }
   document.addEventListener("click", ev => {
     const b = ev.target.closest?.("[data-lado]"), r = b?.closest(".ranking");

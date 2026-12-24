@@ -35,5 +35,5 @@
     return `${soloPais ? "Productor en " : "Más alto: "}${nombre(p)}, US$${usd.toFixed(2)} el kg` + (mx ? ` · México en la frontera (promedio de los cruces), US$${mx.toFixed(2)}` : "");
   }
 
-  window.PreciosUE = { html, resumen };
+  window.PreciosUE = { html, resumen, nombre };
 })();
