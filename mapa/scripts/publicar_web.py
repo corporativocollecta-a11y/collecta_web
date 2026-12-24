@@ -51,7 +51,10 @@ def main():
     import subprocess
     atras = subprocess.run(["git", "-C", str(SITIO), "fetch", "-q", "origin"], capture_output=True)
     pend = subprocess.run(["git", "-C", str(SITIO), "rev-list", "--count", "HEAD..origin/main"], capture_output=True, text=True).stdout.strip()
-    if atras.returncode == 0 and pend not in ("", "0"):
+    # En GitHub Actions el proyecto es el espejo: el flujo hace commit y luego "git pull --rebase", así que cambios de la
+    # página web hechos durante la corrida no estorban (si tocaran el mapa, el rebase se detiene solo)
+    en_actions = ESPEJO.resolve() == RAIZ.resolve()
+    if not en_actions and atras.returncode == 0 and pend not in ("", "0"):
         raise SystemExit(f"El sitio tiene {pend} commit(s) nuevos en origin/main (p. ej. el clima diario): corre "
                          f"'git -C {SITIO} pull' antes de publicar.")
     # Lo que generan las actualizaciones automáticas en GitHub (clima diario y actualización semanal): si la copia del
