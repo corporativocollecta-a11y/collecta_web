@@ -193,7 +193,7 @@ export function ProducerCarousel({ lang }: { lang: Lang }) {
           <div className="lg:col-span-7">
             <p className="eyebrow text-foreground/80">{t.eyebrow}</p>
             <h2 className="text-fluid-3xl mt-5 leading-[0.9] font-semibold tracking-[-0.05em]">
-              {t.h2[0]} <span className="serif-em text-primary">{t.h2[1]}</span>
+              {t.h2[0]} <span className="text-primary">{t.h2[1]}</span>
             </h2>
           </div>
           {/* top of the paragraph lines up with the top of "Crecer" (eyebrow + gap above the h2) */}
@@ -259,7 +259,7 @@ export function ProducerCarousel({ lang }: { lang: Lang }) {
                 </div>
 
                 <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-                  <h4 className="serif-em text-[2rem] leading-[1] text-foreground sm:text-[2.5rem] lg:text-[2.75rem]">{c.t}</h4>
+                  <h4 className="text-[1.625rem] leading-[1.05] font-semibold tracking-[-0.03em] text-foreground sm:text-[2rem] lg:text-[2.25rem]">{c.t}</h4>
                   <div
                     className={cn(
                       "mt-4 rounded-2xl border border-foreground/15 bg-[rgb(11_18_13/0.55)] p-4 backdrop-blur-md transition-opacity duration-300 ease-(--ease-out)",

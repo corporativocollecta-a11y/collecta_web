@@ -25,7 +25,7 @@ export function Ecosystem({ lang }: { lang: Lang }) {
           <Reveal className="lg:col-span-5">
             <p className="eyebrow">{t.eyebrow}</p>
             <h2 className="text-fluid-2xl mt-5 leading-[0.98] font-semibold tracking-[-0.04em]">
-              {t.title[0]} <span className="serif-em text-primary">{t.title[1]}</span>
+              {t.title[0]} <span className="text-primary">{t.title[1]}</span>
             </h2>
             <p className="text-fluid-base mt-6 max-w-md text-foreground/75">
               {t.body}

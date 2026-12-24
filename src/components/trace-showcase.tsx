@@ -359,7 +359,7 @@ export function TraceShowcase({ cta }: { cta: ReactNode }) {
         </p>
         <h3 className="text-fluid-2xl mt-5 leading-[0.98] font-semibold tracking-[-0.04em]">
           {tx.h3[0]}
-          <span className="serif-em text-primary">{tx.h3[1]}</span>
+          <span className="text-primary">{tx.h3[1]}</span>
           {tx.h3[2]}
         </h3>
         <p className="text-fluid-base mt-5 max-w-md text-foreground/70">

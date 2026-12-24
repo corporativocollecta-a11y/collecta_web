@@ -133,7 +133,7 @@ export function Footer({ lang }: { lang: Lang }) {
                 className="h-16 w-auto sm:h-[4.5rem]"
               />
             </a>
-            <p className="serif-em mt-6 text-3xl text-foreground/80">
+            <p className="mt-6 text-2xl font-medium tracking-[-0.02em] text-foreground/80">
               {t.tagline}
             </p>
 

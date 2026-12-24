@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 
 /* Brand fonts, shared by the site and the legal pages (each has its own root layout). */
 export const geistSans = Geist({
@@ -13,12 +13,4 @@ export const geistMono = Geist_Mono({
   display: "swap",
 });
 
-export const instrument = Instrument_Serif({
-  variable: "--font-instrument",
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-export const fontVars = `${geistSans.variable} ${geistMono.variable} ${instrument.variable}`;
+export const fontVars = `${geistSans.variable} ${geistMono.variable}`;

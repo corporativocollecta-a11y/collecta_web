@@ -84,7 +84,7 @@ export function Hero({ lang }: { lang: Lang }) {
                 {t.h1[1]}
               </span>{" "}
               <span
-                className="hero-line serif-em pr-4 text-primary"
+                className="hero-line text-primary"
                 data-intro-wait style={{ "--d": "310ms" } as CSSProperties}
               >
                 {t.h1[2]}

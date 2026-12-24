@@ -28,7 +28,7 @@ export function Impact({ lang }: { lang: Lang }) {
           <Reveal className="min-w-0 lg:col-span-5">
             <p className="eyebrow">{t.eyebrow}</p>
             <h2 className="text-fluid-3xl mt-5 leading-[0.9] font-semibold tracking-[-0.05em] lg:text-[clamp(3rem,4.3vw,5.25rem)]">
-              {t.h2[0]} <span className="serif-em text-primary">{t.h2[1]}</span>
+              {t.h2[0]} <span className="text-primary">{t.h2[1]}</span>
             </h2>
             <p className="text-fluid-base mt-6 max-w-md text-foreground/75">
               {t.body}

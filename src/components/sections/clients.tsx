@@ -94,7 +94,7 @@ export function Clients({ lang }: { lang: Lang }) {
       <Reveal className="max-w-5xl">
         <p className="eyebrow">{t.eyebrow}</p>
         <h2 className="text-fluid-2xl mt-5 leading-[0.98] font-semibold tracking-[-0.04em]">
-          {t.h2[0]}<span className="serif-em text-primary">{t.h2[1]}</span>{t.h2[2]}
+          {t.h2[0]}<span className="text-primary">{t.h2[1]}</span>{t.h2[2]}
         </h2>
       </Reveal>
 
@@ -107,7 +107,7 @@ export function Clients({ lang }: { lang: Lang }) {
               {t.notMiddleman}{" "}
               <span className="text-foreground/55">
                 {t.operator[0]}
-                <span className="serif-em text-primary">{t.operator[1]}</span>
+                <span className="text-primary">{t.operator[1]}</span>
                 {t.operator[2]}
               </span>
             </h3>
@@ -144,7 +144,7 @@ export function Clients({ lang }: { lang: Lang }) {
               {t.coverage}
             </p>
             <h3 className="text-fluid-xl mt-5 leading-[1.05] font-semibold tracking-[-0.03em]">
-              {t.coverageH[0]}<span className="serif-em text-primary">{t.coverageH[1]}</span>
+              {t.coverageH[0]}<span className="text-primary">{t.coverageH[1]}</span>
             </h3>
             <p className="mt-4 text-foreground/70">
               {t.coverageP}
