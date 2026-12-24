@@ -1,4 +1,4 @@
-import { ArrowUpRight, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import { ContactForm } from "@/components/contact-form";
 import { EMAIL } from "@/lib/contact";
 import { Reveal } from "@/components/reveal";
@@ -63,10 +63,6 @@ export function Contact({ lang }: { lang: Lang }) {
                       <span className="eyebrow block">{k}</span>
                       <span className="mt-1 block break-all">{v}</span>
                     </span>
-                    <ArrowUpRight
-                      className="size-4 text-foreground/40 transition-[transform,color] duration-200 ease-(--ease-out) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
-                      aria-hidden
-                    />
                   </a>
                 ) : (
                   <div className="flex min-h-16 items-center gap-4 py-5">

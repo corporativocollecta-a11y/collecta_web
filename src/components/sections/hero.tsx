@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { ArrowDownRight, ArrowRight } from "lucide-react";
 import { CosConsole } from "@/components/cos-console";
 import type { Copy, Lang } from "@/lib/i18n";
 
@@ -100,20 +99,15 @@ export function Hero({ lang }: { lang: Lang }) {
               <div className="flex shrink-0 flex-wrap gap-3">
                 <a
                   href="#contacto"
-                  className="press group inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:bg-[#b3e083]"
+                  className="press inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:bg-[#b3e083]"
                 >
                   {t.talk}
-                  <ArrowRight
-                    className="size-4 transition-transform duration-200 ease-(--ease-out) group-hover:translate-x-0.5"
-                    aria-hidden
-                  />
                 </a>
                 <a
                   href="#productores"
                   className="press inline-flex h-12 items-center gap-2 rounded-full border border-foreground/25 px-6 font-medium hover:border-foreground/60"
                 >
-                  {t.grower}{" "}
-                  <ArrowDownRight className="size-4" aria-hidden />
+                  {t.grower}
                 </a>
               </div>
             </div>

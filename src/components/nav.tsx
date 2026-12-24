@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/components/lang-provider";
@@ -114,7 +114,7 @@ export function Nav() {
             href={PLATFORM}
             className="press inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-[#b3e083]"
           >
-            {t.platform} <ArrowUpRight className="size-4" aria-hidden />
+            {t.platform}
           </a>
         </div>
 
@@ -144,7 +144,7 @@ export function Nav() {
               href={PLATFORM}
               className="press mt-auto inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary font-medium text-primary-foreground"
             >
-              {t.platform} <ArrowUpRight className="size-4" aria-hidden />
+              {t.platform}
             </a>
           </SheetContent>
         </Sheet>

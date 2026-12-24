@@ -10,7 +10,6 @@ import {
   useTransform,
 } from "motion/react";
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion";
 import { useLang } from "@/components/lang-provider";
@@ -204,7 +203,6 @@ export function OdsWheel() {
               <span className="font-sans tracking-normal normal-case">
                 {t.contribute}
               </span>
-              <ArrowUpRight className="size-3.5" aria-hidden />
             </a>
           ) : (
             <span

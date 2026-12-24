@@ -1,4 +1,4 @@
-import { ArrowUpRight, CalendarClock, MessagesSquare, ShieldCheck, Snowflake, Waypoints } from "lucide-react";
+import { CalendarClock, MessagesSquare, ShieldCheck, Snowflake, Waypoints } from "lucide-react";
 import { ProcessShowcase } from "@/components/process-showcase";
 import { ReasonStack } from "@/components/reason-stack";
 import { TraceShowcase } from "@/components/trace-showcase";
@@ -187,7 +187,7 @@ export function Clients({ lang }: { lang: Lang }) {
               href="#contacto"
               className="press inline-flex h-11 items-center gap-2 self-start rounded-md border border-primary/50 bg-primary/15 px-5 text-sm font-medium text-primary backdrop-blur-sm hover:bg-primary/25 lg:self-auto"
             >
-              {t.talk} <ArrowUpRight className="size-4" aria-hidden />
+              {t.talk}
             </a>
           }
         />
@@ -208,7 +208,7 @@ export function Clients({ lang }: { lang: Lang }) {
                 href="https://app.collectaproduce.com/"
                 className="inline-flex min-h-11 items-center gap-1.5 text-sm text-foreground/70 underline-offset-4 transition-colors duration-150 ease-(--ease-out) hover:text-foreground hover:underline"
               >
-                {t.signIn} <ArrowUpRight className="size-4" aria-hidden />
+                {t.signIn}
               </a>
             </div>
           }

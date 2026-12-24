@@ -203,10 +203,9 @@ export function ProducerCarousel({ lang }: { lang: Lang }) {
             </p>
             <a
               href="#contacto"
-              className="press group mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:bg-[#b3e083]"
+              className="press mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:bg-[#b3e083]"
             >
               {t.cta}
-              <ArrowRight className="size-4 transition-transform duration-200 ease-(--ease-out) group-hover:translate-x-0.5" aria-hidden />
             </a>
           </div>
         </div>

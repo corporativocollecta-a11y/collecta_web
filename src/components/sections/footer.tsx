@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowUp, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import { EMAIL } from "@/lib/contact";
 import { FooterSoil } from "@/components/footer-soil";
 import type { Copy, Lang } from "@/lib/i18n";
@@ -186,12 +186,8 @@ export function Footer({ lang }: { lang: Lang }) {
             </p>
             <a
               href="#top"
-              className="press group inline-flex h-10 items-center gap-2 rounded-full border border-(--line) px-4 text-xs text-foreground/75 transition-[border-color,color] duration-150 hover:border-primary/50 hover:text-foreground"
+              className="press inline-flex h-10 items-center gap-2 rounded-full border border-(--line) px-4 text-xs text-foreground/75 transition-[border-color,color] duration-150 hover:border-primary/50 hover:text-foreground"
             >
-              <ArrowUp
-                className="size-3.5 transition-transform duration-200 ease-(--ease-out) group-hover:-translate-y-0.5"
-                aria-hidden
-              />
               {t.top}
             </a>
           </div>

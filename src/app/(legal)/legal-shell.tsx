@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 
 /* Shared frame for the legal pages: the brand bar, a readable column, and the text
@@ -25,7 +24,7 @@ export function LegalShell({ children }: { children: ReactNode }) {
             href="/es"
             className="press inline-flex min-h-11 items-center gap-2 text-sm text-foreground/75 hover:text-foreground"
           >
-            <ArrowLeft className="size-4" aria-hidden /> Volver al inicio
+            Volver al inicio
           </Link>
         </div>
       </header>

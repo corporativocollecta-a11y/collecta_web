@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  ArrowRight,
   Building2,
   Check,
   Mail,
@@ -983,13 +982,9 @@ ${c.mensaje}`
         <button
           type="submit"
           disabled={sending}
-          className="press group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full whitespace-nowrap bg-primary px-6 font-medium text-primary-foreground hover:bg-[#b3e083] disabled:opacity-70"
+          className="press inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full whitespace-nowrap bg-primary px-6 font-medium text-primary-foreground hover:bg-[#b3e083] disabled:opacity-70"
         >
           {sending ? t.sending : t.submit}
-          <ArrowRight
-            className="size-4 transition-transform duration-200 ease-(--ease-out) [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5"
-            aria-hidden
-          />
         </button>
       </div>
     </form>

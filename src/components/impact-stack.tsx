@@ -9,7 +9,6 @@ import {
   useReducedMotion,
 } from "motion/react";
 import {
-  ArrowRight,
   Cpu,
   Droplets,
   HandCoins,
@@ -356,7 +355,6 @@ function OpenCard({
             className="press inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground hover:bg-[#b3e083]"
           >
             {last ? T[lang].restart : T[lang].next}
-            <ArrowRight className="size-3.5" aria-hidden />
           </button>
         </div>
       </div>
