@@ -13,13 +13,13 @@ const T: Copy<{
   lead: string;
 }> = {
   en: {
-    eyebrow: "[07] Join the ecosystem",
+    eyebrow: "Join the ecosystem",
     h2: "Let's talk about",
     h2Em: "your supply chain",
     lead: "If you want to be part of the Collecta ecosystem, as a buyer, grower or partner, write to us.",
   },
   es: {
-    eyebrow: "[07] Únete al ecosistema",
+    eyebrow: "Únete al ecosistema",
     h2: "Hablemos de",
     h2Em: "tu cadena",
     lead: "Si quieres formar parte del ecosistema Collecta, ya sea como cliente, productor o aliado, escríbenos.",

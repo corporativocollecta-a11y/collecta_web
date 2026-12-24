@@ -17,7 +17,7 @@ const ABOUT: Copy<{
   traceability: string;
 }> = {
   en: {
-    eyebrow: "[01] Who we are",
+    eyebrow: "Who we are",
     title: ["A Mexican company,", "a global vision"],
     p1: [
       "Collecta grows and sells vegetables through one integrated operation, start to finish. We back production at the source, work side by side with farmers and look after every stage:",
@@ -32,7 +32,7 @@ const ABOUT: Copy<{
     traceability: "Traceability · auditable",
   },
   es: {
-    eyebrow: "[01] Quiénes somos",
+    eyebrow: "Quiénes somos",
     title: ["Una empresa mexicana,", "una visión global"],
     p1: [
       "Collecta produce y comercializa hortalizas con una operación integrada de principio a fin. Habilitamos la producción desde el origen, trabajamos de cerca con agricultores y cuidamos cada etapa:",
@@ -126,7 +126,7 @@ const MISSION: Copy<{
   visionPillars: string[];
 }> = {
   en: {
-    eyebrow: "[02] Why we exist",
+    eyebrow: "Why we exist",
     title: ["Why we exist and", "where we're headed"],
     mission: "Mission",
     missionText: ["Strengthen the", "growers", "who keep the world's food system running."],
@@ -140,7 +140,7 @@ const MISSION: Copy<{
     visionPillars: ["Traceable", "Tech-driven", "Sustainable"],
   },
   es: {
-    eyebrow: "[02] Nuestra razón de ser",
+    eyebrow: "Nuestra razón de ser",
     title: ["Por qué existimos y", "hacia dónde vamos"],
     mission: "Misión",
     missionText: ["Fortalecer a los", "productores agrícolas", "que sostienen el sistema alimentario del mundo."],

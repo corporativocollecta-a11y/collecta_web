@@ -111,7 +111,7 @@ const T: Copy<{
   show: string;
 }> = {
   en: {
-    eyebrow: "[05] For small and mid-sized growers",
+    eyebrow: "For small and mid-sized growers",
     h2: ["Grow", "without going into debt"],
     intro:
       "At Collecta we want a serious, clear, long-term relationship with every grower. We're looking for growers who want to strengthen their work in the field and grow.",
@@ -126,7 +126,7 @@ const T: Copy<{
     show: "Show",
   },
   es: {
-    eyebrow: "[05] Para pequeños y medianos productores",
+    eyebrow: "Para pequeños y medianos productores",
     h2: ["Crecer", "sin endeudarse"],
     intro:
       "En Collecta queremos una relación seria, clara y de largo plazo con cada agricultor. Buscamos productores que quieran fortalecer su trabajo en campo y crecer.",

@@ -5,12 +5,12 @@ import type { Copy, Lang } from "@/lib/i18n";
 
 const T: Copy<{ eyebrow: string; title: [string, string]; body: string }> = {
   en: {
-    eyebrow: "[03] Ecosystem",
+    eyebrow: "Ecosystem",
     title: ["We grow in", "Mexican fields."],
     body: "We work with small and mid-sized farmers to grow high-quality vegetables. Then we take that harvest to market ourselves, through a single operation that never lets go of the product.",
   },
   es: {
-    eyebrow: "[03] Ecosistema",
+    eyebrow: "Ecosistema",
     title: ["Producimos desde el", "campo mexicano."],
     body: "Trabajamos con pequeños y medianos agricultores para producir hortalizas de alta calidad. Después nos encargamos de llevar esa cosecha al mercado, con una sola operación que no suelta el producto en ningún punto.",
   },

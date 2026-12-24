@@ -42,7 +42,7 @@ const T: Copy<{
   signIn: string;
 }> = {
   en: {
-    eyebrow: "[04] Buyers",
+    eyebrow: "Buyers",
     h2: ["More than suppliers, ", "partners", " in your sourcing"],
     whyEyebrow: "Why buyers choose us",
     notMiddleman: "We are not a middleman.",
@@ -64,7 +64,7 @@ const T: Copy<{
     signIn: "Already a buyer? Sign in to COS",
   },
   es: {
-    eyebrow: "[04] Clientes",
+    eyebrow: "Clientes",
     h2: ["Más que proveedores, ", "socios", " en tu abastecimiento"],
     whyEyebrow: "Por qué los clientes nos eligen",
     notMiddleman: "No somos un intermediario.",

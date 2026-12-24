@@ -5,13 +5,13 @@ import type { Copy, Lang } from "@/lib/i18n";
 
 const T: Copy<{ eyebrow: string; h2: [string, string]; body: string; live: string }> = {
   en: {
-    eyebrow: "[06] Real, scalable impact",
+    eyebrow: "Real, scalable impact",
     h2: ["Transformation", "with purpose"],
     body: "Every season we work alongside a grower leaves something in their land and their community: a fairer supply chain, a stronger rural economy and farmland that lasts.",
     live: "Mexico needs transformation",
   },
   es: {
-    eyebrow: "[06] Impacto real y escalable",
+    eyebrow: "Impacto real y escalable",
     h2: ["Transformación", "con propósito"],
     body: "Cada ciclo que trabajamos junto a un productor deja algo en su tierra y en su comunidad: una cadena más justa, una economía rural más fuerte y un campo que dura.",
     live: "México necesita transformación",
